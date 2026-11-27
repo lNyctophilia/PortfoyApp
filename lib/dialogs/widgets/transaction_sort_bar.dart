@@ -47,8 +47,8 @@ List<PortfolioTransaction> sortPortfolioTransactions(
         comparison = aProfit.compareTo(bProfit);
         break;
       case TransactionSortCriterion.amount:
-        final aAmount = a.price * a.quantity;
-        final bAmount = b.price * b.quantity;
+        final aAmount = showNetValues ? a.netTotalAmount : a.totalAmount;
+        final bAmount = showNetValues ? b.netTotalAmount : b.totalAmount;
         comparison = aAmount.compareTo(bAmount);
         break;
     }

@@ -43,40 +43,29 @@
 - **File:** `lib/dialogs/add_edit_portfolio_dialog.dart`
   - **Lines 1-277:** AddEditPortfolioDialog supporting choice between Canlı Portföy and Model Portföy, segmented selection card, clean title/description, and form submission.
 - **File:** `lib/dialogs/add_transaction_dialog.dart`
-  - **Lines 1-75:** Imports, AddTransactionDialog declaration with isFullScreen flag, allowSell parameter, initialAsset, initialType, and state variables (_satisQuantityFocusNode, _alisAllocationController).
-  - **Lines 76-180:** initState() (focus node listeners, initialAsset prefill for edit mode, clean start with no preselected asset on sell, today's date, allocation controller setup), dispose(), _clampSatisQuantity() (auto-clamping quantity to max portfolio holding on enter/unfocus), Turkish price/number parsing and formatting helpers with precision (_formatPriceGrouped, Formatters.parseDouble).
-  - **Lines 181-225:** _currentAllocatedExcludingSelf and _remainingAllocation getters for model portfolios.
-  - **Lines 226-327:** Buy (Alis) transaction logic: suggestion selection, market data fetching.
-  - **Lines 328-464:** Custom calendar picker dialog (_showCalendarPicker()) and buy date selection (_pickAlisDate()).
-  - **Lines 465-569:** Sell (Satis) transaction logic: asset selection from portfolio, automatic TEFAS valör (T-1, T-2, T-3) business day historical price lookup without UI clutter, and date picker.
-  - **Lines 570-677:** _saveTransaction() - FIFO validation, quantity clamping, cost estimation, transaction persistence, targetAllocationPercent assignment for model portfolios, and asset updating.
-  - **Lines 678-754:** build() method: Adaptive layout rendering full-screen Scaffold with AppBar on mobile or responsive Dialog shell on desktop (dynamic 'Varlık Ekle' when allowSell is false or model portfolio, 'İşlem Ekle' otherwise).
-  - **Lines 755-792:** _buildDesktopHeader() - PC header row with shopping cart / sell icon, dynamic title, and close button.
-  - **Lines 793-995:** _buildFormContent() - Form switcher (Alis/Satis tabs omitted when allowSell is false or model portfolio), 'Varlığı Ekle' button, and responsive actions (full-width expanded buttons on mobile).
-  - **Lines 996-1173:** _buildAlisForm() - Minimalist purchase form for standard portfolios with clean inline code/name, TurkishNumberInputFormatter price and quantity inputs, centered date, TL icon, and centered soft-green "Toplam" cost card.
-  - **Lines 1174-1386:** _buildModelAlisForm() - Minimalist asset entry form for model portfolios with autocomplete search, Alış Tarihi calendar date picker, percentage input (`Yüzdelik Pay (%)`) without Güncel Fiyat, quick percentage increment chips (+5%, +10%, +20%, +25%, +50%, Kalanı Doldur), and centered target allocation card.
-  - **Lines 1395-1538:** _showSatisAssetPicker() - Modern modal bottom sheet picker listing portfolio assets with logo, symbol, category badge, and name (omitting quantity and price per user rule).
-  - **Lines 1539-1879:** _buildSatisForm() - Minimalist sale form with clickable asset selection container (neutral subtle border without red outline), horizontally centered Toplam Adet and Toplam Fiyat summary card, matching Alış field layout (Row: Tarih + Adet with auto-clamping on enter/unfocus, below: full-width Satış Fiyatı with TL icon), and centered soft-red "Toplam" revenue card.
+  - **Lines 1-82:** Imports, AddTransactionDialog declaration with isFullScreen flag, allowSell parameter, initialAsset, initialType, and state variables (\_satisQuantityFocusNode, \_alisTotalFocusNode, \_satisTotalFocusNode, \_alisAllocationController).
+  - **Lines 83-197:** initState() (focus node listeners for quantity clamp and total-to-quantity apply on unfocus/enter), dispose(), \_clampSatisQuantity(), Turkish price/number formatting helpers.
+  - **Lines 198-365:** \_deductWithholdingTax, \_floorQuantityForCategory (integer floor for Fon/Hisse, 4-decimal floor for Kripto/Emtia/Döviz), \_applyAlisTotal, \_applySatisTotal (FIFO net target quantity in Net/Reel mode), and shared \_buildEditableTotalCard widget.
+  - **Lines 366-750:** Model allocation getters, buy (Alis) market data fetching, calendar picker, and sell (Satis) TEFAS valör business day lookup.
+  - **Lines 751-865:** \_saveTransaction() - commits pending total edit if active, FIFO validation, quantity clamping, cost estimation, and transaction persistence.
+  - **Lines 866-1355:** build(), \_buildDesktopHeader(), \_buildFormContent(), \_buildAlisForm() with seamless editable "Toplam" cost card.
+  - **Lines 1356-1755:** \_buildModelAlisForm() and \_showSatisAssetPicker().
+  - **Lines 1756-2094:** \_buildSatisForm() with Net/Reel-aware Toplam Fiyat info card and seamless editable "Toplam" revenue card calculating stopaj-deducted net proceeds via FIFO.
 - **File:** `lib/dialogs/asset_status_dialog.dart`
   - **Lines 1-34:** Imports, AssetStatusDialog declaration with isFullScreen flag, and state setup.
-  - **Lines 35-117:** build() method: Adaptive layout setup, FIFO calculation, responsive dimensions.
-  - **Lines 118-168:** Mobile fullScreen Scaffold with clean AppBar, responsive 2-row \_buildSummaryMetricsBar, aligned 16px tab switcher without count badges (green for Alış, red for Satış), and content list.
-  - **Lines 169-310:** Responsive desktop Dialog shell with header, horizontal 20px \_buildSummaryMetricsBar, tab switcher without count badges (green for Alış, red for Satış), and content list.
-  - **Lines 311-589:** \_buildSummaryMetricsBar with Formatters.formatCurrencyPrice precision for average cost and current price, \_buildMetricItem, \_buildDivider, \_buildTabButton (clean icon and label without count badge container).
-  - **Lines 590-823:** \_buildLotsTab() - Active purchase lots list (exhausted/tükenen lots filtered out, Tükendi badge removed), responsive 2-layer PC and mobile layouts, 'Adet' and 'Maliyet' labels, '(X Gün)' elapsed duration format, and profit pill.
-  - **Lines 824-1062:** \_buildSalesTab() - Realized sales history with responsive 2-layer PC and mobile layouts, top-right K/Z box (`profitBox`), and 4 divider-separated columns (`Satış Fiyatı | Adet | Maliyet Farkı | Toplam Gelir`).
-  - **Lines 1063-1109:** \_buildItemDivider(), \_buildSubStat, and \_formatQty formatters.
+  - **Lines 35-117:** build() method: Adaptive layout setup, FIFO calculation, deductWithholdingTax check (Net/Reel), responsive dimensions.
+  - **Lines 118-310:** Mobile fullScreen Scaffold and responsive desktop Dialog shell with summary bar and tab switcher.
+  - **Lines 311-589:** \_buildSummaryMetricsBar with deductWithholdingTax-aware realized profit, \_buildMetricItem, \_buildDivider, and \_buildTabButton.
+  - **Lines 590-823:** \_buildLotsTab() - Active purchase lots list with 2-layer PC and mobile layouts.
+  - **Lines 824-1064:** \_buildSalesTab() - Realized sales history with deductWithholdingTax-aware K/Z box and 'Toplam Gelir' (stopaj deducted in Net/Reel modes).
+  - **Lines 1065-1112:** \_buildItemDivider(), \_buildSubStat, and \_formatQty formatters.
 - **File:** `lib/dialogs/portfolio_detail_dialog.dart`
   - **Lines 1-43:** Imports and PortfolioDetailDialog declaration with isFullScreen flag, and state setup (\_txSortCriterion, \_txSortAscending).
-  - **Lines 44-219:** build() method - Adaptive screen shell wrapped in LayoutBuilder: full-screen Scaffold with AppBar on mobile (with ModelPortfolioBadge support) vs responsive Dialog shell on desktop.
-  - **Lines 220-292:** \_buildDesktopHeader() - PC desktop header with wallet icon / model badge, portfolio title, and close icon.
-  - **Lines 293-716:** \_buildDetailContent() - Core standard portfolio view: 'Portföy Değeri' header metric with clean value, aggregate metric cards (Maliyet, Açık K/Z, Gerçekleşen K/Z), direct PeriodPerformanceRow, distribution bar, and tab switcher.
-  - **Lines 717-822:** \_buildAssetsTab() - Clean full-width search input, empty state, and AssetItemTile list.
-  - **Lines 823-1293:** \_buildTransactionsTab() - Minimalist empty state, responsive mobile TransactionSortBar, sorted transaction cards with fixed-position slots, and undo button.
-  - **Lines 1294-1360:** \_confirmUndoTransaction() and \_confirmDeleteAsset().
-  - **Lines 1361-1394:** \_openAddModelAsset() and \_openEditModelAsset() triggers launching AdaptiveNavigation.openAddTransaction with allowSell: false (Alış-only asset addition and edit).
-  - **Lines 1395-1732:** \_buildModelDetailContent() - Backtest summary cards (Ortalama Aylık Getiri, En İyi Ay, En Kötü Ay, Hedef Dağılım), ModelPeriodPerformanceRow (1G-5Y), tab switcher ('Varlıklar' vs 'Aylık Getiri Analizi'), and ModelMonthlyHistoryView integration.
-  - **Lines 1733-1964:** \_buildModelAssetsTab(), \_buildModelAssetTile() with percentage badge, quantity, total value, mini historical return chips, edit/delete actions, and \_buildMiniReturn().
+  - **Lines 44-292:** build() and \_buildDesktopHeader().
+  - **Lines 293-720:** \_buildDetailContent() - Aggregate metric cards (using provider.deductWithholdingTax for realized K/Z), PeriodPerformanceRow, distribution bar, and tab switcher.
+  - **Lines 721-826:** \_buildAssetsTab() - Full-width search input, empty state, and AssetItemTile list.
+  - **Lines 827-1301:** \_buildTransactionsTab() - TransactionSortBar (with deductWithholdingTax), sorted transaction cards showing net/gross 'Tutar' and K/Z, and undo button.
+  - **Lines 1302-1971:** \_confirmUndoTransaction() (mode-aware realized profit text), \_confirmDeleteAsset(), model portfolio detail view, and model asset tiles.
 - **File:** `lib/dialogs/widgets/transaction_sort_bar.dart`
   - **Lines 1-15:** Imports and TransactionSortCriterion enum (date, fund, type, profitLoss, amount).
   - **Lines 16-60:** sortPortfolioTransactions() comparator with net profit consideration and deterministic date tie-breaker.
@@ -189,26 +178,19 @@
 - **File:** `lib/models/portfolio_transaction.dart`
   - **Lines 1-18:** TransactionType enum declaration (alis, satis) with JSON helpers.
   - **Lines 19-68:** PortfolioTransaction class declaration, fields, and constructor.
-  - **Lines 69-95:** Tax and net profit calculations (effectiveWithholdingTaxRate, netRealizedProfit, netProfitPercent).
-  - **Lines 96-144:** copyWith() method for immutable transaction updates.
-  - **Lines 145-202:** JSON serialization methods (toJson, fromJson).
+  - **Lines 69-99:** Tax, net profit, and netTotalAmount calculations (effectiveWithholdingTaxRate, netRealizedProfit, netProfitPercent, netTotalAmount).
+  - **Lines 100-148:** copyWith() method for immutable transaction updates.
+  - **Lines 149-213:** JSON serialization methods (toJson, fromJson).
 - **File:** `lib/models/return_mode.dart`
   - **Lines 1-6:** Enum declaration ReturnCalculationMode (brut, net, reel).
   - **Lines 7-63:** Extension ReturnCalculationModeExtension with labels, badgeText, title, shortDescription, and detailedDescription.
 - **File:** `lib/providers/portfolio_provider.dart`
-  - **Lines 1-55:** Imports (including dart:math), PortfolioProvider declaration, auth/firestore services, and internal state variables (realtime stream subscriptions and isLiveConnected state).
-  - **Lines 56-125:** Filtered portfolio getters (including visibleStandardPortfolios isolating model portfolios from net worth), auth state getters (currentUser, isSignedIn, isSyncing, lastSyncTime, syncError, isLiveConnected), and category filter accessors.
-  - **Lines 126-175:** Grand total aggregate getters across all visible standard portfolios (cost, value, profit, profit percent for brut/net/reel).
-  - **Lines 176-310:** Auth lifecycle listener, dispose teardown, cloud synchronization with local merge (syncWithCloud() with sortIndex preservation, auto markUserApproved and gate unlocking), Google sign-in/out dispatch with syncing status tracking, and background Firestore persistence (\_persistPortfolios()).
-  - **Lines 311-435:** Realtime Firestore stream handlers (\_startRealtimeSubscriptions, \_cancelRealtimeSubscriptions, \_onPortfoliosSnapshot preserving sortIndex order, \_onSettingsSnapshot).
-  - **Lines 436-490:** Data loading (loadData() preserving sortIndex), return calculation mode changes (setReturnMode()), and cloud preferences persistence.
-  - **Lines 491-540:** Inflation rate refresh logic (refreshInflationData()) and net display toggle (setShowNetValues()).
-  - **Lines 541-714:** Missing asset icon resolution & self-healing corrupted fund names and logos (\_backfillMissingAssetIcons()), Kuveyt Türk funds logo correction, Global Payments Inc. US stock logo protection, and initial FIFO lot reconciliation.
-  - **Lines 715-770:** Dedicated FIFO reconciliation engine (reconcileFifoLots()) correcting corrupted average purchase prices and quantities from live transaction records.
-  - **Lines 771-859:** Category filtering setter and portfolio CRUD operations (addPortfolio supporting isModel, updatePortfolio, togglePortfolioVisibility, deletePortfolio normalizing indices, reorderPortfolios assigning sequential sortIndex).
-  - **Lines 860-898:** Direct asset management (addAsset, updateAsset, deleteAsset).
-  - **Lines 899-1138:** Transaction handling (addTransaction updating purchasePrice and quantity based on FifoCalculator, deleteTransaction with FIFO rollback for both buy and sell restoring accurate cost and quantity, avoiding stale state).
-  - **Lines 1139-1289:** Market price refreshes across all portfolios (refreshAllPortfolios(), refreshPortfolioPrices()) with live transaction and holding protection preventing async race conditions from overwriting recent user edits, and getPortfolioById lookup.
+  - **Lines 1-57:** Imports (including dart:math), PortfolioProvider declaration, auth/firestore services, deductWithholdingTax getter, and internal state variables.
+  - **Lines 58-127:** Filtered portfolio getters, auth state getters, and category filter accessors.
+  - **Lines 128-177:** Grand total aggregate getters across all visible standard portfolios.
+  - **Lines 178-492:** Auth lifecycle listener, cloud sync, realtime Firestore stream handlers, loadData(), and setReturnMode().
+  - **Lines 493-716:** Inflation rate refresh, missing asset icon resolution with category-prefixed cacheLogo calls, and self-healing.
+  - **Lines 717-1290:** FIFO reconciliation, portfolio/asset/transaction CRUD, and market price refreshes with category-prefixed cacheLogo calls.
 - **File:** `lib/screens/settings_screen.dart`
   - **Lines 1-15:** Imports and SettingsScreen declaration.
   - **Lines 16-46:** build() method - Shell and responsive constrained list view setup with adaptive mobile/desktop horizontal padding.
@@ -254,16 +236,10 @@
   - **Lines 506-568:** Annual and custom purchase date inflation calculators (getLatestAnnualInflation(), getInflationSince()).
   - **Lines 569-592:** Mathematical formulas for calculating real return percent and real profit amount.
 - **File:** `lib/services/market_data_service.dart`
-  - **Lines 1-115:** Imports and MarketAssetInfo data model (currentPrice, change percentages including 2Y, 3Y, 5Y, earliestDate, monthlyReturns, history map).
-  - **Lines 116-320:** MarketDataService initialization, cached forex fetchers, category-namespaced logo caching (buildLogoCacheKey, cacheLogo), TEFAS sale valör business day calculation (getTefasSatisValorDate with T+0 for liquid funds like GPN, T-1 business day for T+2 funds like KTJ, T-2 business days for T+3 thematic/variable funds like GZG, resolveFallbackSatisValor, subtractBusinessDays), and resolveFundLogoCandidates() with 1:1 square SVGs (Kuveyt Türk 41x41 circular vector, TEB BNP Paribas 18x18 square, etc.).
-  - **Lines 301-705:** Static logos for popular crypto, stock, forex, and fund tickers (with GPN mapped to Global Payments for hisse and Garanti for fon), and web logo lookup.
-  - **Lines 706-835:** Main dispatch function fetchAssetData() routing by AssetCategory with fund disambiguation preventing TEFAS funds from falling back to Yahoo foreign single stocks.
-  - **Lines 836-980:** TEFAS fund data fetcher (\_fetchTefasFund()) delegating directly to TefasService.fetchFundPriceHistory() with periodic returns (including 2Y, 3Y, 5Y), monthly returns calculation, and dynamic withholding tax rates.
-  - **Lines 981-1110:** BIST & Global stock price fetcher (\_fetchBistStock(), \_fetchYahooChart() with automatic currency conversion from USD/EUR to TRY via live rates and monthly returns).
-  - **Lines 1111-1225:** Currency / Forex rate fetcher (\_fetchCurrency(), \_fetchYahooForex() with monthly series).
-  - **Lines 1226-1475:** Commodities & precious metals fetcher (\_fetchCommodity(), Ons Altın USD to TRY conversion, Truncgil API / Gold price parsers with monthly series).
-  - **Lines 1476-1700:** Cryptocurrency live prices & history fetchers via Binance & Yahoo Finance (\_fetchCrypto(), \_fetchYahooCrypto() with centralized getUsdTryRate() and monthly series).
-  - **Lines 1701-1759:** calcMonthlyReturns, historical price interpolation helpers (\_findClosestPrice, \_calcChange, \_currencyName).
+  - **Lines 1-118:** Imports and MarketAssetInfo data model.
+  - **Lines 119-325:** MarketDataService initialization, cached forex fetchers, category-namespaced logo caching, TEFAS sale valör business day calculation, and resolveFundLogoCandidates().
+  - **Lines 326-760:** Institutional fund logo candidates, \_isTurkishInstitutionLogo legacy cache isolation guard in getKnownAssetLogo (blocking Turkish institution icons from leaking into kripto/foreign equities), and static asset logos.
+  - **Lines 761-1811:** fetchAssetData(), TEFAS fund fetcher, BIST & Global stock fetcher, forex, commodities, crypto fetchers, and monthly returns helpers.
 - **File:** `lib/services/storage_service.dart`
   - **Lines 1-13:** Imports and StorageService class declaration with storage key constants.
   - **Lines 14-36:** App settings persistence (loadSettings() defaulting to brut, saveSettings()) using SharedPreferences.
@@ -290,6 +266,7 @@
   - **Lines 103-118:** FifoCostEstimation model for pre-sale cost and profit estimation.
   - **Lines 119-245:** FifoCalculator.calculate() - Core FIFO simulation algorithm tracking lot depletion and capital gains.
   - **Lines 246-303:** FifoCalculator.estimateSaleCost() - Hypothetical sale cost basis simulator.
+  - **Lines 304-347:** FifoCalculator.estimateQuantityForNetRevenue() - Multi-lot FIFO quantity solver for a target net (stopaj-deducted) cash amount.
 - **File:** `lib/utils/formatters.dart`
   - **Lines 1-18:** Imports, TextInputFormatter support, and static DateFormat & NumberFormat instances for Turkish locale.
   - **Lines 19-37:** Currency and percentage string formatters (currency, compactCurrency, percent without positive '+' prefix, negative with '-').
@@ -373,5 +350,9 @@
   - **Lines 1-123:** Unit tests covering TEB fund logo candidate resolution (verifying square paribas.svg emblem), TPZ search disambiguation (TEFAS vs foreign ETF), BYF tagging, and buy transaction rollback (decreasing quantity, weighted average cost recalculation, and asset deletion upon reaching zero).
   - **Lines 124-213:** GPN TEFAS fund vs Global Payments stock category-isolated protection and self-healing tests restoring corrupted fund names/logos without cross-category collisions.
   - **Lines 214-264:** TEFAS sale valör business day calculation unit tests (T-0 for money market funds like GPN, T-1 business day before settlement for T+2 funds like KTJ/KUT, T-2 business days for T+3 thematic/variable funds like GZG).
+- **File:** `test/editable_total_and_net_consistency_test.dart`
+  - **Lines 1-65:** GPN legacy cache isolation tests (verifying GPN fund keeps Garanti icon while GPN hisse & kripto never leak Garanti).
+  - **Lines 66-226:** Net/Reel/Brüt consistency tests across PortfolioTransaction.netTotalAmount, TransactionSortBar, FifoCalculator.estimateQuantityForNetRevenue, PortfolioDetailDialog, and AssetStatusDialog.
+  - **Lines 227-357:** AddTransactionDialog widget tests verifying seamless editable "Toplam" card in Alış & Satış, Enter/unfocus trigger timing, floor rounding, and Net-mode FIFO stopaj-deducted calculation.
 - **File:** `web/manifest.json`
   - **Lines 1-42:** PWA web app manifest specifying app name (PortfoyApp), short_name, icons, standalone display mode, and dark theme colors.

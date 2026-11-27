@@ -58,7 +58,7 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
 
     final mode = widget.provider.returnMode;
     final inflationRate = widget.provider.getAssetInflation(currentAsset.id);
-    final showNetValues = widget.provider.showNetValues;
+    final showNetValues = widget.provider.deductWithholdingTax;
     final hasStopaj = currentAsset.category == AssetCategory.fon &&
         currentAsset.withholdingTaxAmount > 0;
     final displayCurrentPrice = (hasStopaj && mode != ReturnCalculationMode.brut)
@@ -856,11 +856,10 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
         final hasStopaj = tx.category == AssetCategory.fon &&
             saleRecord.realizedProfit > 0 &&
             tx.effectiveWithholdingTaxRate > 0;
-        final netRealized = hasStopaj
-            ? saleRecord.realizedProfit -
-                saleRecord.realizedProfit *
-                    (tx.effectiveWithholdingTaxRate / 100)
-            : saleRecord.realizedProfit;
+        final stopajAmount = hasStopaj
+            ? saleRecord.realizedProfit * (tx.effectiveWithholdingTaxRate / 100)
+            : 0.0;
+        final netRealized = saleRecord.realizedProfit - stopajAmount;
         final netPct = (hasStopaj &&
                 saleRecord.unitCost > 0 &&
                 tx.quantity > 0)
@@ -869,9 +868,13 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
                 100
             : saleRecord.realizedProfitPercent;
 
-        final showNetValues = widget.provider.showNetValues;
+        final showNetValues = widget.provider.deductWithholdingTax;
         final displayRealized = (hasStopaj && showNetValues) ? netRealized : saleRecord.realizedProfit;
         final displayPct = (hasStopaj && showNetValues) ? netPct : saleRecord.realizedProfitPercent;
+        final grossRevenue = tx.quantity * tx.price;
+        final displayTotalRevenue = (hasStopaj && showNetValues)
+            ? (grossRevenue - stopajAmount)
+            : grossRevenue;
         final isSaleProfit = displayRealized >= 0;
         final saleProfitColor = isSaleProfit ? AppTheme.profit : AppTheme.loss;
 
@@ -968,7 +971,7 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
                     _buildItemDivider(),
                     Expanded(child: _buildSubStat('Maliyet Farkı', Formatters.formatCurrencyPrice(saleRecord.unitCost))),
                     _buildItemDivider(),
-                    Expanded(child: _buildSubStat('Toplam Gelir', Formatters.currency(tx.quantity * tx.price))),
+                    Expanded(child: _buildSubStat('Toplam Gelir', Formatters.currency(displayTotalRevenue))),
                   ],
                 ),
               ],
@@ -1050,7 +1053,7 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
                   _buildItemDivider(),
                   Expanded(child: _buildSubStat('Maliyet Farkı', Formatters.formatCurrencyPrice(saleRecord.unitCost))),
                   _buildItemDivider(),
-                  Expanded(child: _buildSubStat('Toplam Gelir', Formatters.currency(tx.quantity * tx.price))),
+                  Expanded(child: _buildSubStat('Toplam Gelir', Formatters.currency(displayTotalRevenue))),
                 ],
               ),
             ],

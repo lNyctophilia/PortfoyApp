@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../models/asset_category.dart';
 import '../models/portfolio.dart';
 import '../models/portfolio_asset.dart';
 import '../models/portfolio_transaction.dart';
+import '../providers/portfolio_provider.dart';
 import '../services/asset_catalog_service.dart';
 import '../services/market_data_service.dart';
 import '../services/tefas_service.dart';
@@ -50,6 +52,9 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
   late TextEditingController _alisAllocationController;
   late TextEditingController _alisPurchasePriceController;
   late TextEditingController _alisCurrentPriceController;
+  late TextEditingController _alisTotalController;
+  final FocusNode _alisTotalFocusNode = FocusNode();
+  bool _isAlisTotalEditing = false;
   late TextEditingController _alisDailyChangeController;
   late TextEditingController _alisWeeklyChangeController;
   late TextEditingController _alisMonthlyChangeController;
@@ -71,7 +76,10 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
   late TextEditingController _satisNameController;
   late TextEditingController _satisQuantityController;
   late TextEditingController _satisPriceController;
+  late TextEditingController _satisTotalController;
   final FocusNode _satisQuantityFocusNode = FocusNode();
+  final FocusNode _satisTotalFocusNode = FocusNode();
+  bool _isSatisTotalEditing = false;
   late DateTime _satisDate;
   DateTime? _satisEarliestDate;
   String? _satisIconUrl;
@@ -88,6 +96,7 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
     _alisAllocationController = TextEditingController();
     _alisPurchasePriceController = TextEditingController();
     _alisCurrentPriceController = TextEditingController();
+    _alisTotalController = TextEditingController();
     _alisDailyChangeController = TextEditingController(text: '0.0');
     _alisWeeklyChangeController = TextEditingController(text: '0.0');
     _alisMonthlyChangeController = TextEditingController(text: '0.0');
@@ -100,12 +109,18 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
     _alisAllocationController.addListener(() => setState(() {}));
     _alisPurchasePriceController.addListener(() => setState(() {}));
     _alisCurrentPriceController.addListener(() => setState(() {}));
+    _alisTotalFocusNode.addListener(() {
+      if (!_alisTotalFocusNode.hasFocus && _isAlisTotalEditing) {
+        _applyAlisTotal();
+      }
+    });
 
     // Satış Controller'ları
     _satisSymbolController = TextEditingController();
     _satisNameController = TextEditingController();
     _satisQuantityController = TextEditingController();
     _satisPriceController = TextEditingController();
+    _satisTotalController = TextEditingController();
     _satisDate = DateTime.now();
 
     _satisQuantityController.addListener(() => setState(() {}));
@@ -113,6 +128,11 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
     _satisQuantityFocusNode.addListener(() {
       if (!_satisQuantityFocusNode.hasFocus) {
         _clampSatisQuantity();
+      }
+    });
+    _satisTotalFocusNode.addListener(() {
+      if (!_satisTotalFocusNode.hasFocus && _isSatisTotalEditing) {
+        _applySatisTotal();
       }
     });
 
@@ -154,6 +174,8 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
     _alisAllocationController.dispose();
     _alisPurchasePriceController.dispose();
     _alisCurrentPriceController.dispose();
+    _alisTotalController.dispose();
+    _alisTotalFocusNode.dispose();
     _alisDailyChangeController.dispose();
     _alisWeeklyChangeController.dispose();
     _alisMonthlyChangeController.dispose();
@@ -165,7 +187,9 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
     _satisNameController.dispose();
     _satisQuantityController.dispose();
     _satisPriceController.dispose();
+    _satisTotalController.dispose();
     _satisQuantityFocusNode.dispose();
+    _satisTotalFocusNode.dispose();
     super.dispose();
   }
 
@@ -179,6 +203,168 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
         selection: TextSelection.collapsed(offset: formatted.length),
       );
     }
+  }
+
+  bool _deductWithholdingTax(BuildContext context) {
+    try {
+      return context.watch<PortfolioProvider>().deductWithholdingTax;
+    } on ProviderNotFoundException {
+      return false;
+    }
+  }
+
+  bool _readDeductWithholdingTax(BuildContext context) {
+    try {
+      return context.read<PortfolioProvider>().deductWithholdingTax;
+    } on ProviderNotFoundException {
+      return false;
+    }
+  }
+
+  double _floorQuantityForCategory(double rawQty, AssetCategory category) {
+    if (rawQty <= 0) return 0.0;
+    if (category == AssetCategory.fon || category == AssetCategory.hisse) {
+      return (rawQty + 1e-9).floorToDouble();
+    }
+    return ((rawQty * 10000) + 1e-9).floorToDouble() / 10000;
+  }
+
+  void _applyAlisTotal() {
+    if (!_isAlisTotalEditing) return;
+    final targetTotal = _parseVal(_alisTotalController.text);
+    final price = _parseVal(_alisPurchasePriceController.text);
+    setState(() {
+      _isAlisTotalEditing = false;
+      if (targetTotal > 0 && price > 0) {
+        final qty = _floorQuantityForCategory(targetTotal / price, _alisCategory);
+        _alisQuantityController.text = _formatNumber(qty);
+      }
+    });
+  }
+
+  void _applySatisTotal() {
+    if (!_isSatisTotalEditing) return;
+    final targetTotal = _parseVal(_satisTotalController.text);
+    final price = _parseVal(_satisPriceController.text);
+    final asset = _selectedExistingAsset;
+    final deductTax = _readDeductWithholdingTax(context);
+    setState(() {
+      _isSatisTotalEditing = false;
+      if (asset != null && targetTotal > 0 && price > 0) {
+        final double rawQty;
+        if (deductTax &&
+            asset.category == AssetCategory.fon &&
+            asset.effectiveWithholdingTaxRate > 0) {
+          rawQty = FifoCalculator.estimateQuantityForNetRevenue(
+            portfolio: widget.portfolio,
+            symbol: asset.symbol,
+            targetNetRevenue: targetTotal,
+            salePrice: price,
+            withholdingTaxRate: asset.effectiveWithholdingTaxRate,
+            assetFallback: asset,
+          );
+        } else {
+          rawQty = targetTotal / price;
+        }
+        double qty = _floorQuantityForCategory(rawQty, asset.category);
+        if (qty > asset.quantity) {
+          qty = asset.quantity;
+        }
+        _satisQuantityController.text = _formatNumber(qty);
+      }
+    });
+  }
+
+  Widget _buildEditableTotalCard({
+    required Color color,
+    required double currentTotal,
+    required bool hasData,
+    required bool isEditing,
+    required TextEditingController controller,
+    required FocusNode focusNode,
+    required VoidCallback onStartEdit,
+    required VoidCallback onApply,
+    Key? tapKey,
+    Key? inputKey,
+  }) {
+    return GestureDetector(
+      key: tapKey,
+      behavior: HitTestBehavior.opaque,
+      onTap: isEditing ? null : onStartEdit,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withValues(alpha: 0.25)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Text(
+              'Toplam',
+              style: TextStyle(
+                fontSize: 12,
+                color: color.withValues(alpha: 0.85),
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.4,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 4),
+            if (isEditing)
+              SizedBox(
+                width: 200,
+                child: TextField(
+                  key: inputKey,
+                  controller: controller,
+                  focusNode: focusNode,
+                  autofocus: true,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  textInputAction: TextInputAction.done,
+                  inputFormatters: [
+                    TurkishNumberInputFormatter(maxDecimals: 2),
+                  ],
+                  decoration: InputDecoration(
+                    isDense: true,
+                    filled: false,
+                    hintText: '0,00',
+                    hintStyle: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                      color: color.withValues(alpha: 0.4),
+                    ),
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                  onSubmitted: (_) => onApply(),
+                  onTapOutside: (_) => focusNode.unfocus(),
+                ),
+              )
+            else
+              Text(
+                hasData ? Formatters.currency(currentTotal) : '0,00 ₺',
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
+                textAlign: TextAlign.center,
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   String _formatPrice(double val) {
@@ -569,6 +755,11 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
   }
 
   void _saveTransaction() {
+    if (_selectedType == TransactionType.alis && _isAlisTotalEditing) {
+      _applyAlisTotal();
+    } else if (_selectedType == TransactionType.satis && _isSatisTotalEditing) {
+      _applySatisTotal();
+    }
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     if (_selectedType == TransactionType.alis) {
@@ -1132,40 +1323,32 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
         ),
         const SizedBox(height: 14),
 
-        // Toplam Maliyet Paneli (Ortalanmış & Hafif Yeşil Vurgu)
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            color: AppTheme.profit.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppTheme.profit.withValues(alpha: 0.25)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(
-                'Toplam',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppTheme.profit.withValues(alpha: 0.85),
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.4,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                hasData ? Formatters.currency(totalCost) : '0,00 ₺',
-                style: const TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.profit,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
+        // Toplam Maliyet Paneli (Ortalanmış & Hafif Yeşil Vurgu, Tıklanıp Düzenlenebilir)
+        _buildEditableTotalCard(
+          tapKey: const Key('alis_total_card'),
+          inputKey: const Key('alis_total_input'),
+          color: AppTheme.profit,
+          currentTotal: totalCost,
+          hasData: hasData,
+          isEditing: _isAlisTotalEditing,
+          controller: _alisTotalController,
+          focusNode: _alisTotalFocusNode,
+          onStartEdit: () {
+            final prefill = hasData
+                ? Formatters.formatPriceGrouped(
+                    double.parse(totalCost.toStringAsFixed(2)),
+                    maxDecimals: 2,
+                  )
+                : '';
+            setState(() {
+              _isAlisTotalEditing = true;
+              _alisTotalController.value = TextEditingValue(
+                text: prefill,
+                selection: TextSelection(baseOffset: 0, extentOffset: prefill.length),
+              );
+            });
+          },
+          onApply: _applyAlisTotal,
         ),
       ],
     );
@@ -1580,9 +1763,33 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
 
     final satisQty = _parseVal(_satisQuantityController.text);
     final satisPrice = _parseVal(_satisPriceController.text);
+    final deductTax = _deductWithholdingTax(context);
 
     final double totalSatisRevenue = satisQty * satisPrice;
     final bool hasData = satisQty > 0 && satisPrice > 0;
+
+    double displaySatisTotal = totalSatisRevenue;
+    if (deductTax &&
+        _selectedExistingAsset != null &&
+        hasData &&
+        _selectedExistingAsset!.category == AssetCategory.fon &&
+        _selectedExistingAsset!.effectiveWithholdingTaxRate > 0) {
+      final fifoEst = FifoCalculator.estimateSaleCost(
+        widget.portfolio,
+        _selectedExistingAsset!.symbol,
+        satisQty,
+        assetFallback: _selectedExistingAsset,
+      );
+      final costPerUnit = fifoEst.unitCost > 0
+          ? fifoEst.unitCost
+          : _selectedExistingAsset!.purchasePrice;
+      final grossProfit = (satisPrice - costPerUnit) * satisQty;
+      if (grossProfit > 0) {
+        final estimatedTax =
+            grossProfit * (_selectedExistingAsset!.effectiveWithholdingTaxRate / 100);
+        displaySatisTotal = totalSatisRevenue - estimatedTax;
+      }
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1736,7 +1943,12 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                     const SizedBox(height: 2),
                     Text(
                       _selectedExistingAsset != null
-                          ? Formatters.currency(_selectedExistingAsset!.quantity * _selectedExistingAsset!.currentPrice)
+                          ? Formatters.currency(
+                              deductTax
+                                  ? _selectedExistingAsset!.netCurrentValue
+                                  : (_selectedExistingAsset!.quantity *
+                                      _selectedExistingAsset!.currentPrice),
+                            )
                           : '-',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
@@ -1849,40 +2061,32 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
         ),
         const SizedBox(height: 14),
 
-        // Toplam Satış Tutarı Paneli (Ortalanmış & Hafif Kırmızı Vurgu)
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            color: AppTheme.loss.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppTheme.loss.withValues(alpha: 0.25)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(
-                'Toplam',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppTheme.loss.withValues(alpha: 0.85),
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.4,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                hasData ? Formatters.currency(totalSatisRevenue) : '0,00 ₺',
-                style: const TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.loss,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
+        // Toplam Satış Tutarı Paneli (Ortalanmış & Hafif Kırmızı Vurgu, Tıklanıp Düzenlenebilir)
+        _buildEditableTotalCard(
+          tapKey: const Key('satis_total_card'),
+          inputKey: const Key('satis_total_input'),
+          color: AppTheme.loss,
+          currentTotal: displaySatisTotal,
+          hasData: hasData,
+          isEditing: _isSatisTotalEditing,
+          controller: _satisTotalController,
+          focusNode: _satisTotalFocusNode,
+          onStartEdit: () {
+            final prefill = hasData
+                ? Formatters.formatPriceGrouped(
+                    double.parse(displaySatisTotal.toStringAsFixed(2)),
+                    maxDecimals: 2,
+                  )
+                : '';
+            setState(() {
+              _isSatisTotalEditing = true;
+              _satisTotalController.value = TextEditingValue(
+                text: prefill,
+                selection: TextSelection(baseOffset: 0, extentOffset: prefill.length),
+              );
+            });
+          },
+          onApply: _applySatisTotal,
         ),
       ],
     );

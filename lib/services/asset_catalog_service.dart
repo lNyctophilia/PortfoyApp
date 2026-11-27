@@ -649,7 +649,11 @@ class AssetCatalogService {
                   .replaceAll('TRY', '');
               if (sym.contains('.')) sym = sym.split('.').first;
               final desc = (item['description'] as String?) ?? sym;
-              final logoid = item['logoid'] as String?;
+              final rawLogoid = item['logoid'] as String?;
+              final baseCurrencyLogoid = item['base-currency-logoid'] as String?;
+              final logoid = (rawLogoid != null && rawLogoid.isNotEmpty)
+                  ? rawLogoid
+                  : baseCurrencyLogoid;
 
               if (sym.isNotEmpty && !seen.contains(sym)) {
                 seen.add(sym);

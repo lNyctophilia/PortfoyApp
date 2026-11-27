@@ -300,4 +300,48 @@ class FifoCalculator {
       plannedConsumptions: consumptions,
     );
   }
+
+  /// Hedef net nakit tutarına (stopaj düşülmüş) ulaşmak için FIFO lotlarından
+  /// satılması gereken ham adet miktarını hesaplar.
+  static double estimateQuantityForNetRevenue({
+    required Portfolio portfolio,
+    required String symbol,
+    required double targetNetRevenue,
+    required double salePrice,
+    required double withholdingTaxRate,
+    PortfolioAsset? assetFallback,
+  }) {
+    if (targetNetRevenue <= 0 || salePrice <= 0) return 0.0;
+    final taxRate = (withholdingTaxRate > 0 ? withholdingTaxRate : 0.0) / 100.0;
+    final fifoResult = calculate(
+      portfolio,
+      symbol,
+      assetFallback: assetFallback,
+    );
+
+    double remainingTarget = targetNetRevenue;
+    double accumulatedQty = 0.0;
+
+    for (final lot in fifoResult.activeLots) {
+      if (remainingTarget <= 0.000001) break;
+      final profitPerUnit = salePrice - lot.purchasePrice;
+      final taxPerUnit = (taxRate > 0 && profitPerUnit > 0)
+          ? profitPerUnit * taxRate
+          : 0.0;
+      final netPerUnit = salePrice - taxPerUnit;
+      if (netPerUnit <= 0) continue;
+
+      final maxNetFromLot = lot.remainingQuantity * netPerUnit;
+      if (remainingTarget <= maxNetFromLot) {
+        accumulatedQty += remainingTarget / netPerUnit;
+        remainingTarget = 0.0;
+        break;
+      } else {
+        accumulatedQty += lot.remainingQuantity;
+        remainingTarget -= maxNetFromLot;
+      }
+    }
+
+    return accumulatedQty;
+  }
 }

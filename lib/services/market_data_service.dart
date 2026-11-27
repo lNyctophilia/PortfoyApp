@@ -575,6 +575,34 @@ class MarketDataService {
     return list.isNotEmpty ? list.first : null;
   }
 
+  static bool _isTurkishInstitutionLogo(String url) {
+    final lower = url.toLowerCase();
+    return lower.contains('garanti') ||
+        lower.contains('akbank') ||
+        lower.contains('is-bankasi') ||
+        lower.contains('yapi-ve-kredi') ||
+        lower.contains('vakiflar') ||
+        lower.contains('halk') ||
+        lower.contains('ziraat') ||
+        lower.contains('qnb-finansbank') ||
+        lower.contains('kuveyt') ||
+        lower.contains('deniz') ||
+        lower.contains('albaraka') ||
+        lower.contains('paribas') ||
+        lower.contains('oyak-cimento') ||
+        lower.contains('gedik') ||
+        lower.contains('tacirler') ||
+        lower.contains('hedef') ||
+        lower.contains('info-yatirim') ||
+        lower.contains('fibabanka') ||
+        lower.contains('osmanli') ||
+        lower.contains('azimut') ||
+        lower.contains('unlu') ||
+        lower.contains('nurol') ||
+        lower.contains('tera') ||
+        lower.contains('a1-capital');
+  }
+
   /// Bilinen varlıklar (Fonlar, Döviz, Emtia, Popüler Hisseler) için anlık logo tespiti
   static String? getKnownAssetLogo(String symbol, AssetCategory category, [String? name]) {
     final sym = symbol.trim().toUpperCase().replaceAll('.IS', '');
@@ -584,10 +612,11 @@ class MarketDataService {
     // Eski tekil önbellek kaydı varsa ve kategori çakışması riski yoksa kontrol et
     if (_logoCache.containsKey(sym)) {
       final legacy = _logoCache[sym]!;
-      final isGaranti = legacy.contains('garanti');
       final isGlobalPayments = legacy.contains('global-payments');
-      if (category == AssetCategory.hisse && isGaranti) {
-        // Hissede Garanti logosu olamaz, geç
+      if (category == AssetCategory.kripto && !legacy.contains('/crypto/')) {
+        // Kripto kategorisinde kripto dışı (ör. Garanti/banka/hisse) legacy önbellek kullanılmaz
+      } else if (category != AssetCategory.fon && _isTurkishInstitutionLogo(legacy)) {
+        // Fon dışı kategorilerde Türk banka/kurum legacy önbelleğini sızdırma
       } else if (category == AssetCategory.fon && isGlobalPayments) {
         // Fonda Global Payments olamaz, geç
       } else {

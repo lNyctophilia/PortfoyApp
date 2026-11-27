@@ -92,7 +92,7 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
     final displayProfit = portfolio.profitForMode(mode, inflationRates);
     final displayProfitPercent =
         portfolio.profitPercentForMode(mode, inflationRates);
-    final showNetValues = provider.showNetValues;
+    final showNetValues = provider.deductWithholdingTax;
     final isProfit = displayProfit >= 0;
     final profitColor = isProfit ? AppTheme.profit : AppTheme.loss;
     final size = MediaQuery.sizeOf(context);
@@ -411,6 +411,10 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                                   ],
                                 );
 
+                                final effectiveRealized =
+                                    (portfolio.realizedWithholdingTax > 0 && showNetValues)
+                                        ? portfolio.netRealizedProfit
+                                        : portfolio.realizedProfit;
                                 final metricRealizedWidget = Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -430,23 +434,19 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           Icon(
-                                            portfolio.netRealizedProfit >= 0
+                                            effectiveRealized >= 0
                                                 ? Icons.check_circle_outline_rounded
                                                 : Icons.highlight_off_rounded,
-                                            color: portfolio.netRealizedProfit >= 0
+                                            color: effectiveRealized >= 0
                                                 ? AppTheme.profit
                                                 : AppTheme.loss,
                                             size: 18,
                                           ),
                                           const SizedBox(width: 4),
                                           Text(
-                                            Formatters.currency(
-                                              (portfolio.realizedWithholdingTax > 0 && showNetValues)
-                                                  ? portfolio.netRealizedProfit
-                                                  : portfolio.realizedProfit,
-                                            ),
+                                            Formatters.currency(effectiveRealized),
                                             style: TextStyle(
-                                              color: portfolio.netRealizedProfit >= 0
+                                              color: effectiveRealized >= 0
                                                   ? AppTheme.profit
                                                   : AppTheme.loss,
                                               fontSize: 20,
@@ -858,7 +858,7 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
       portfolio.transactions,
       _txSortCriterion,
       _txSortAscending,
-      showNetValues: provider.showNetValues,
+      showNetValues: provider.deductWithholdingTax,
     );
 
     return Column(
@@ -971,9 +971,12 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
         double? displayProfit;
         double? displayPercent;
         Color? profitColor;
+        final showNetValues = context.watch<PortfolioProvider>().deductWithholdingTax;
+        final hasStopaj = tx.withholdingTax > 0;
+        final displayTotalAmount = (isSatis && hasStopaj && showNetValues)
+            ? tx.netTotalAmount
+            : tx.totalAmount;
         if (isSatis) {
-          final showNetValues = context.watch<PortfolioProvider>().showNetValues;
-          final hasStopaj = tx.withholdingTax > 0;
           displayProfit = (hasStopaj && showNetValues) ? tx.netRealizedProfit : tx.realizedProfit;
           displayPercent = (hasStopaj && showNetValues) ? tx.netProfitPercent : tx.profitPercent;
           final isProfitVal = displayProfit >= 0;
@@ -1152,7 +1155,7 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                     Expanded(
                       child: buildTxMetricCol(
                         'Tutar',
-                        Formatters.currency(tx.totalAmount),
+                        Formatters.currency(displayTotalAmount),
                       ),
                     ),
                   ],
@@ -1230,7 +1233,7 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
               buildTxDivider(),
               buildTxMetricCol(
                 'Tutar',
-                Formatters.currency(tx.totalAmount),
+                Formatters.currency(displayTotalAmount),
                 width: 105,
                 crossAlignment: CrossAxisAlignment.end,
               ),
@@ -1301,13 +1304,16 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
     final qtyStr = transaction.quantity.toStringAsFixed(
       transaction.quantity.truncateToDouble() == transaction.quantity ? 0 : 2,
     );
+    final effectiveProfit = (provider.deductWithholdingTax && transaction.withholdingTax > 0)
+        ? transaction.netRealizedProfit
+        : transaction.realizedProfit;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('İşlemi Geri Al'),
         content: Text(
           isSatis
-              ? '${transaction.symbol} satış işlemi geri alınacaktır.\n\n• Satılan $qtyStr adet portföye geri eklenecektir.\n• Elde edilen gerçekleşen kâr/zarar (${Formatters.currency(transaction.realizedProfit)}) iptal edilecektir.'
+              ? '${transaction.symbol} satış işlemi geri alınacaktır.\n\n• Satılan $qtyStr adet portföye geri eklenecektir.\n• Elde edilen gerçekleşen kâr/zarar (${Formatters.currency(effectiveProfit)}) iptal edilecektir.'
               : '${transaction.symbol} alış işlemi geri alınacaktır.\n\n• Alınan $qtyStr adet portföyden geri düşülecektir.',
         ),
         actions: [

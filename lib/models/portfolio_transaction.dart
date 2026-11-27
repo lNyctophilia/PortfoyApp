@@ -90,6 +90,10 @@ class PortfolioTransaction {
 
   double get totalAmount => price * quantity;
 
+  /// Satış işleminde stopaj kesildikten sonra hesaba geçen net tutar
+  double get netTotalAmount =>
+      type == TransactionType.satis ? (totalAmount - withholdingTax) : totalAmount;
+
   double get profitPercent {
     if (type != TransactionType.satis || costPrice <= 0) return 0.0;
     return ((price - costPrice) / costPrice) * 100;

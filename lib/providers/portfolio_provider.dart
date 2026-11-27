@@ -41,6 +41,8 @@ class PortfolioProvider extends ChangeNotifier {
 
   bool get isRefreshing => _isRefreshing;
   bool get showNetValues => _showNetValues;
+  /// Net ve Reel modlarda stopaj düşülmüş gerçek tutarların gösterilmesi
+  bool get deductWithholdingTax => _returnMode != ReturnCalculationMode.brut;
   ReturnCalculationMode get returnMode => _returnMode;
   Map<String, double> get assetInflationRates => _assetInflationRates;
   double get latestAnnualInflation => _latestAnnualInflation;
@@ -589,7 +591,7 @@ class PortfolioProvider extends ChangeNotifier {
           final correctedLogo = MarketDataService.resolveFundLogo(asset.symbol, asset.name);
           if (correctedLogo != null) {
             asset = asset.copyWith(iconUrl: correctedLogo);
-            MarketDataService.cacheLogo(asset.symbol, correctedLogo);
+            MarketDataService.cacheLogo(asset.symbol, asset.category, correctedLogo);
             hasChanges = true;
           }
         }
@@ -619,7 +621,7 @@ class PortfolioProvider extends ChangeNotifier {
 
           if (resolvedIcon != null && resolvedIcon.isNotEmpty) {
             asset = asset.copyWith(iconUrl: resolvedIcon);
-            MarketDataService.cacheLogo(asset.symbol, resolvedIcon);
+            MarketDataService.cacheLogo(asset.symbol, asset.category, resolvedIcon);
             hasChanges = true;
           }
         }
@@ -1160,7 +1162,7 @@ class PortfolioProvider extends ChangeNotifier {
           );
           cache[cacheKey] = info;
           if (info != null && info.iconUrl != null && info.iconUrl!.isNotEmpty) {
-            MarketDataService.cacheLogo(asset.symbol, info.iconUrl!);
+            MarketDataService.cacheLogo(asset.symbol, asset.category, info.iconUrl!);
           }
         }
       }
