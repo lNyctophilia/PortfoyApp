@@ -23,14 +23,17 @@ class _AddEditPortfolioDialogState extends State<AddEditPortfolioDialog> {
   late TextEditingController _nameController;
   late TextEditingController _descController;
   late bool _isModel;
+  late bool _isDebt;
 
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.portfolio?.name ?? '');
-    _descController =
-        TextEditingController(text: widget.portfolio?.description ?? '');
+    _descController = TextEditingController(
+      text: widget.portfolio?.description ?? '',
+    );
     _isModel = widget.portfolio?.isModel ?? false;
+    _isDebt = widget.portfolio?.isDebt ?? false;
   }
 
   @override
@@ -45,9 +48,13 @@ class _AddEditPortfolioDialogState extends State<AddEditPortfolioDialog> {
       final name = _nameController.text.trim();
       final desc = _descController.text.trim();
       try {
-        (widget.onSave as dynamic)(name, desc, _isModel);
-      } catch (_) {
-        (widget.onSave as dynamic)(name, desc);
+        (widget.onSave as dynamic)(name, desc, _isModel, _isDebt);
+      } on NoSuchMethodError {
+        try {
+          (widget.onSave as dynamic)(name, desc, _isModel);
+        } on NoSuchMethodError {
+          (widget.onSave as dynamic)(name, desc);
+        }
       }
       Navigator.of(context).pop();
     }
@@ -83,7 +90,9 @@ class _AddEditPortfolioDialogState extends State<AddEditPortfolioDialog> {
                 Icon(
                   icon,
                   size: 16,
-                  color: isSelected ? AppTheme.primaryLight : AppTheme.textMuted,
+                  color: isSelected
+                      ? AppTheme.primaryLight
+                      : AppTheme.textMuted,
                 ),
                 const SizedBox(width: 6),
                 Flexible(
@@ -91,8 +100,12 @@ class _AddEditPortfolioDialogState extends State<AddEditPortfolioDialog> {
                     title,
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                      color: isSelected ? AppTheme.primaryLight : AppTheme.textPrimary,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w600,
+                      color: isSelected
+                          ? AppTheme.primaryLight
+                          : AppTheme.textPrimary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -103,10 +116,7 @@ class _AddEditPortfolioDialogState extends State<AddEditPortfolioDialog> {
             const SizedBox(height: 3),
             Text(
               subtitle,
-              style: const TextStyle(
-                fontSize: 10,
-                color: AppTheme.textMuted,
-              ),
+              style: const TextStyle(fontSize: 10, color: AppTheme.textMuted),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -141,28 +151,61 @@ class _AddEditPortfolioDialogState extends State<AddEditPortfolioDialog> {
         ),
         if (!isEditing) ...[
           const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: _buildTypeCard(
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final cards = [
+                _buildTypeCard(
                   title: 'Canlı Portföy',
                   subtitle: 'Alış/Satış & K/Z',
                   icon: Icons.account_balance_wallet_outlined,
-                  isSelected: !_isModel,
-                  onTap: () => setState(() => _isModel = false),
+                  isSelected: !_isModel && !_isDebt,
+                  onTap: () => setState(() {
+                    _isModel = false;
+                    _isDebt = false;
+                  }),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildTypeCard(
+                _buildTypeCard(
                   title: 'Model Portföy',
                   subtitle: 'Yüzdelik & Backtest',
                   icon: Icons.auto_graph_rounded,
                   isSelected: _isModel,
-                  onTap: () => setState(() => _isModel = true),
+                  onTap: () => setState(() {
+                    _isModel = true;
+                    _isDebt = false;
+                  }),
                 ),
-              ),
-            ],
+                _buildTypeCard(
+                  title: 'Borç Takip',
+                  subtitle: 'Borç Ekle & Öde',
+                  icon: Icons.receipt_long_outlined,
+                  isSelected: _isDebt,
+                  onTap: () => setState(() {
+                    _isModel = false;
+                    _isDebt = true;
+                  }),
+                ),
+              ];
+
+              if (constraints.maxWidth < 420) {
+                return Column(
+                  children: [
+                    for (var i = 0; i < cards.length; i++) ...[
+                      cards[i],
+                      if (i != cards.length - 1) const SizedBox(height: 8),
+                    ],
+                  ],
+                );
+              }
+
+              return Row(
+                children: [
+                  for (var i = 0; i < cards.length; i++) ...[
+                    Expanded(child: cards[i]),
+                    if (i != cards.length - 1) const SizedBox(width: 8),
+                  ],
+                ],
+              );
+            },
           ),
         ],
         const SizedBox(height: 18),

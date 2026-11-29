@@ -13,6 +13,7 @@ class Portfolio {
   final bool isVisible;
   final int sortIndex;
   final bool isModel;
+  final bool isDebt;
 
   Portfolio({
     required this.id,
@@ -24,7 +25,10 @@ class Portfolio {
     this.isVisible = true,
     this.sortIndex = 0,
     this.isModel = false,
+    this.isDebt = false,
   });
+
+  bool get isStandard => !isModel && !isDebt;
 
   double get totalAllocationPercent =>
       assets.fold(0.0, (sum, a) => sum + a.targetAllocationPercent);
@@ -39,6 +43,8 @@ class Portfolio {
 
   double get totalValue =>
       assets.fold(0.0, (sum, asset) => sum + asset.currentValue);
+
+  double get totalDebt => isDebt ? totalValue : 0.0;
 
   double get totalProfit => totalValue - totalCost;
 
@@ -57,17 +63,15 @@ class Portfolio {
 
   /// Enflasyona göre endekslenmiş toplam portföy maliyeti
   double realCost([Map<String, double>? assetInflationRates]) => assets.fold(
-        0.0,
-        (sum, a) =>
-            sum + a.realCost(assetInflationRates?[a.id] ?? 0.0),
-      );
+    0.0,
+    (sum, a) => sum + a.realCost(assetInflationRates?[a.id] ?? 0.0),
+  );
 
   /// Reel Kâr / Zarar Tutarı (TL)
   double realTotalProfit([Map<String, double>? assetInflationRates]) =>
       assets.fold(
         0.0,
-        (sum, a) =>
-            sum + a.realProfit(assetInflationRates?[a.id] ?? 0.0),
+        (sum, a) => sum + a.realProfit(assetInflationRates?[a.id] ?? 0.0),
       );
 
   /// Reel Getiri Oranı (%)
@@ -163,11 +167,7 @@ class Portfolio {
     if (earliest == null) return 0;
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final earliestDate = DateTime(
-      earliest.year,
-      earliest.month,
-      earliest.day,
-    );
+    final earliestDate = DateTime(earliest.year, earliest.month, earliest.day);
     final diff = today.difference(earliestDate).inDays;
     return diff < 0 ? 0 : diff;
   }
@@ -189,8 +189,9 @@ class Portfolio {
     return prevValue > 0 ? (dailyProfit / prevValue) * 100 : 0.0;
   }
 
-  double get weeklyProfit =>
-      hasWeeklyData ? assets.fold(0.0, (sum, asset) => sum + asset.weeklyProfit) : 0.0;
+  double get weeklyProfit => hasWeeklyData
+      ? assets.fold(0.0, (sum, asset) => sum + asset.weeklyProfit)
+      : 0.0;
 
   double get weeklyChangePercent {
     if (!hasWeeklyData || totalValue <= 0) return 0.0;
@@ -198,8 +199,9 @@ class Portfolio {
     return prevValue > 0 ? (weeklyProfit / prevValue) * 100 : 0.0;
   }
 
-  double get monthlyProfit =>
-      hasMonthlyData ? assets.fold(0.0, (sum, asset) => sum + asset.monthlyProfit) : 0.0;
+  double get monthlyProfit => hasMonthlyData
+      ? assets.fold(0.0, (sum, asset) => sum + asset.monthlyProfit)
+      : 0.0;
 
   double get monthlyChangePercent {
     if (!hasMonthlyData || totalValue <= 0) return 0.0;
@@ -207,8 +209,9 @@ class Portfolio {
     return prevValue > 0 ? (monthlyProfit / prevValue) * 100 : 0.0;
   }
 
-  double get threeMonthlyProfit =>
-      hasThreeMonthlyData ? assets.fold(0.0, (sum, asset) => sum + asset.threeMonthlyProfit) : 0.0;
+  double get threeMonthlyProfit => hasThreeMonthlyData
+      ? assets.fold(0.0, (sum, asset) => sum + asset.threeMonthlyProfit)
+      : 0.0;
 
   double get threeMonthlyChangePercent {
     if (!hasThreeMonthlyData || totalValue <= 0) return 0.0;
@@ -216,8 +219,9 @@ class Portfolio {
     return prevValue > 0 ? (threeMonthlyProfit / prevValue) * 100 : 0.0;
   }
 
-  double get sixMonthlyProfit =>
-      hasSixMonthlyData ? assets.fold(0.0, (sum, asset) => sum + asset.sixMonthlyProfit) : 0.0;
+  double get sixMonthlyProfit => hasSixMonthlyData
+      ? assets.fold(0.0, (sum, asset) => sum + asset.sixMonthlyProfit)
+      : 0.0;
 
   double get sixMonthlyChangePercent {
     if (!hasSixMonthlyData || totalValue <= 0) return 0.0;
@@ -225,8 +229,9 @@ class Portfolio {
     return prevValue > 0 ? (sixMonthlyProfit / prevValue) * 100 : 0.0;
   }
 
-  double get yearlyProfit =>
-      hasYearlyData ? assets.fold(0.0, (sum, asset) => sum + asset.yearlyProfit) : 0.0;
+  double get yearlyProfit => hasYearlyData
+      ? assets.fold(0.0, (sum, asset) => sum + asset.yearlyProfit)
+      : 0.0;
 
   double get yearlyChangePercent {
     if (!hasYearlyData || totalValue <= 0) return 0.0;
@@ -239,9 +244,13 @@ class Portfolio {
     if (assets.isEmpty) return [];
 
     if (isModel) {
-      final totalAlloc = totalAllocationPercent > 0 ? totalAllocationPercent : 100.0;
+      final totalAlloc = totalAllocationPercent > 0
+          ? totalAllocationPercent
+          : 100.0;
       final list = assets.map((a) {
-        final key = a.symbol.trim().isNotEmpty ? a.symbol.trim() : a.name.trim();
+        final key = a.symbol.trim().isNotEmpty
+            ? a.symbol.trim()
+            : a.name.trim();
         return AssetAllocationItem(
           symbol: key,
           name: a.name,
@@ -262,7 +271,9 @@ class Portfolio {
       final key = asset.symbol.trim().isNotEmpty
           ? asset.symbol.trim()
           : asset.name.trim();
-      final val = (asset.category == AssetCategory.fon && asset.withholdingTaxAmount > 0)
+      final val =
+          (asset.category == AssetCategory.fon &&
+              asset.withholdingTaxAmount > 0)
           ? asset.netCurrentValue
           : asset.currentValue;
       if (val <= 0) continue;
@@ -298,9 +309,13 @@ class Portfolio {
     if (assets.isEmpty) return {};
 
     if (isModel) {
-      final hasExplicitTargets = assets.any((a) => a.targetAllocationPercent > 0);
+      final hasExplicitTargets = assets.any(
+        (a) => a.targetAllocationPercent > 0,
+      );
       if (hasExplicitTargets) {
-        final totalAlloc = totalAllocationPercent > 0 ? totalAllocationPercent : 100.0;
+        final totalAlloc = totalAllocationPercent > 0
+            ? totalAllocationPercent
+            : 100.0;
         final Map<AssetCategory, double> result = {};
         for (final cat in AssetCategory.values) {
           final catAlloc = assets
@@ -339,7 +354,9 @@ class Portfolio {
     if (assets.isEmpty) return {};
 
     if (isModel) {
-      final hasExplicitTargets = assets.any((a) => a.targetAllocationPercent > 0);
+      final hasExplicitTargets = assets.any(
+        (a) => a.targetAllocationPercent > 0,
+      );
       if (hasExplicitTargets) {
         final Map<AssetCategory, double> result = {};
         for (final cat in AssetCategory.values) {
@@ -383,6 +400,7 @@ class Portfolio {
     bool? isVisible,
     int? sortIndex,
     bool? isModel,
+    bool? isDebt,
   }) {
     return Portfolio(
       id: id ?? this.id,
@@ -394,6 +412,7 @@ class Portfolio {
       isVisible: isVisible ?? this.isVisible,
       sortIndex: sortIndex ?? this.sortIndex,
       isModel: isModel ?? this.isModel,
+      isDebt: isDebt ?? this.isDebt,
     );
   }
 
@@ -408,6 +427,7 @@ class Portfolio {
       'isVisible': isVisible,
       'sortIndex': sortIndex,
       'isModel': isModel,
+      'isDebt': isDebt,
     };
   }
 
@@ -416,18 +436,31 @@ class Portfolio {
       id: json['id'] as String,
       name: json['name'] as String,
       description: json['description'] as String? ?? '',
-      createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
-      assets: (json['assets'] as List<dynamic>?)
-              ?.map((a) => PortfolioAsset.fromJson(Map<String, dynamic>.from(a as Map)))
+      createdAt:
+          DateTime.tryParse(json['createdAt'] as String? ?? '') ??
+          DateTime.now(),
+      assets:
+          (json['assets'] as List<dynamic>?)
+              ?.map(
+                (a) => PortfolioAsset.fromJson(
+                  Map<String, dynamic>.from(a as Map),
+                ),
+              )
               .toList() ??
           [],
-      transactions: (json['transactions'] as List<dynamic>?)
-              ?.map((t) => PortfolioTransaction.fromJson(Map<String, dynamic>.from(t as Map)))
+      transactions:
+          (json['transactions'] as List<dynamic>?)
+              ?.map(
+                (t) => PortfolioTransaction.fromJson(
+                  Map<String, dynamic>.from(t as Map),
+                ),
+              )
               .toList() ??
           [],
       isVisible: json['isVisible'] as bool? ?? true,
       sortIndex: json['sortIndex'] as int? ?? (json['order'] as int? ?? 0),
       isModel: json['isModel'] as bool? ?? false,
+      isDebt: json['isDebt'] as bool? ?? false,
     );
   }
 }

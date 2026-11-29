@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../models/asset_category.dart';
 import '../services/market_data_service.dart';
 import '../theme/app_theme.dart';
+import '../theme/app_colors.dart';
 
 class AssetLogo extends StatefulWidget {
   final String? iconUrl;
@@ -54,6 +55,10 @@ class _AssetLogoState extends State<AssetLogo> {
     _candidateUrls.clear();
     _candidateIndex = 0;
 
+    if (widget.symbol.trim().toUpperCase() == 'TRY') {
+      return;
+    }
+
     void addCandidate(String? url) {
       if (url != null && url.trim().isNotEmpty) {
         final u = url.trim();
@@ -94,23 +99,25 @@ class _AssetLogoState extends State<AssetLogo> {
     if (widget.symbol.trim().isNotEmpty && !_isFetching) {
       _isFetching = true;
       MarketDataService.fetchAssetLogo(
-        widget.symbol,
-        widget.category,
-        widget.name,
-      ).then((fetched) {
-        if (mounted) {
-          setState(() {
-            _isFetching = false;
-            addCandidate(fetched);
+            widget.symbol,
+            widget.category,
+            widget.name,
+          )
+          .then((fetched) {
+            if (mounted) {
+              setState(() {
+                _isFetching = false;
+                addCandidate(fetched);
+              });
+            }
+          })
+          .catchError((_) {
+            if (mounted) {
+              setState(() {
+                _isFetching = false;
+              });
+            }
           });
-        }
-      }).catchError((_) {
-        if (mounted) {
-          setState(() {
-            _isFetching = false;
-          });
-        }
-      });
     }
   }
 
@@ -129,19 +136,23 @@ class _AssetLogoState extends State<AssetLogo> {
   @override
   Widget build(BuildContext context) {
     final cat = widget.category;
+    final isTurkishLira = widget.symbol.trim().toUpperCase() == 'TRY';
     final fallback = Container(
       width: widget.size,
       height: widget.size,
       decoration: BoxDecoration(
         color: cat.color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(widget.borderRadius),
-        border: Border.all(
-          color: cat.color.withValues(alpha: 0.3),
-          width: 1.2,
-        ),
+        border: Border.all(color: cat.color.withValues(alpha: 0.3), width: 1.2),
       ),
       child: Center(
-        child: cat.buildIcon(size: widget.iconSize, color: cat.color),
+        child: isTurkishLira
+            ? Icon(
+                Icons.currency_lira_rounded,
+                size: widget.iconSize,
+                color: AppColors.accentLight,
+              )
+            : cat.buildIcon(size: widget.iconSize, color: cat.color),
       ),
     );
 
@@ -176,7 +187,10 @@ class _AssetLogoState extends State<AssetLogo> {
         clipBehavior: Clip.antiAlias,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(
-              widget.borderRadius > 1 ? widget.borderRadius - 1 : widget.borderRadius),
+            widget.borderRadius > 1
+                ? widget.borderRadius - 1
+                : widget.borderRadius,
+          ),
           child: SvgPicture.string(
             '''<svg width="${widget.size}" height="${widget.size}" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
   <path d="M0 0h18v18H0V0z" fill="#D69A00"/>
@@ -304,7 +318,10 @@ class _AssetLogoState extends State<AssetLogo> {
       clipBehavior: Clip.antiAlias,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(
-            widget.borderRadius > 1 ? widget.borderRadius - 1 : widget.borderRadius),
+          widget.borderRadius > 1
+              ? widget.borderRadius - 1
+              : widget.borderRadius,
+        ),
         child: imageContent,
       ),
     );

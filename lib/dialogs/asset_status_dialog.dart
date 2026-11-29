@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import '../models/asset_category.dart';
 import '../models/portfolio.dart';
 import '../models/portfolio_asset.dart';
+import '../models/portfolio_transaction.dart';
 import '../theme/app_theme.dart';
 import '../utils/fifo_calculator.dart';
 import '../utils/formatters.dart';
 import '../widgets/asset_logo.dart';
 import '../models/return_mode.dart';
 import '../providers/portfolio_provider.dart';
+import '../theme/app_colors.dart';
 
 class AssetStatusDialog extends StatefulWidget {
   final Portfolio portfolio;
@@ -36,14 +38,19 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
     // Portföyün güncel halini al
     final currentPortfolio =
         widget.provider.getPortfolioById(widget.portfolio.id) ??
-            widget.portfolio;
+        widget.portfolio;
     // Varlığın güncel halini bul (satış sonrası miktarı değişmiş olabilir)
     final currentAsset = currentPortfolio.assets.firstWhere(
       (a) =>
           a.id == widget.asset.id ||
-          a.symbol.toUpperCase() == widget.asset.symbol.toUpperCase(),
+          (!currentPortfolio.isDebt &&
+              a.symbol.toUpperCase() == widget.asset.symbol.toUpperCase()),
       orElse: () => widget.asset,
     );
+
+    if (currentPortfolio.isDebt) {
+      return _buildDebtStatus(currentPortfolio, currentAsset);
+    }
 
     final fifoResult = FifoCalculator.calculate(
       currentPortfolio,
@@ -53,25 +60,33 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
 
     final size = MediaQuery.sizeOf(context);
     final isMobile = size.width < 700;
-    final dialogWidth = isMobile ? size.width * 0.96 : (size.width * 0.90).clamp(600.0, 840.0);
-    final dialogHeight = isMobile ? size.height * 0.95 : (size.height * 0.88).clamp(520.0, 780.0);
+    final dialogWidth = isMobile
+        ? size.width * 0.96
+        : (size.width * 0.90).clamp(600.0, 840.0);
+    final dialogHeight = isMobile
+        ? size.height * 0.95
+        : (size.height * 0.88).clamp(520.0, 780.0);
 
     final mode = widget.provider.returnMode;
     final inflationRate = widget.provider.getAssetInflation(currentAsset.id);
     final showNetValues = widget.provider.deductWithholdingTax;
-    final hasStopaj = currentAsset.category == AssetCategory.fon &&
+    final hasStopaj =
+        currentAsset.category == AssetCategory.fon &&
         currentAsset.withholdingTaxAmount > 0;
-    final displayCurrentPrice = (hasStopaj && mode != ReturnCalculationMode.brut)
+    final displayCurrentPrice =
+        (hasStopaj && mode != ReturnCalculationMode.brut)
         ? currentAsset.netCurrentPrice
         : currentAsset.currentPrice;
     final displayProfit = currentAsset.profitForMode(mode, inflationRate);
-    final displayProfitPercent =
-        currentAsset.profitPercentForMode(mode, inflationRate);
+    final displayProfitPercent = currentAsset.profitPercentForMode(
+      mode,
+      inflationRate,
+    );
 
     final isProfit = displayProfit >= 0;
     final profitColor = isProfit ? AppTheme.profit : AppTheme.loss;
 
-        if (widget.isFullScreen) {
+    if (widget.isFullScreen) {
       return Scaffold(
         backgroundColor: AppTheme.background,
         appBar: AppBar(
@@ -97,12 +112,18 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
                   children: [
                     Text(
                       currentAsset.symbol,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
                       currentAsset.name,
-                      style: const TextStyle(fontSize: 11, color: AppTheme.textMuted),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppTheme.textMuted,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
@@ -126,41 +147,43 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
                 showNetValues: showNetValues,
               ),
 
-            // TAB BUTONLARI (Alış Lotları / Satışlar)
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 20, vertical: 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _buildTabButton(
-                      0,
-                      isMobile ? 'Alış Lotları' : 'Alış Lotları & Maliyetler',
-                      Icons.history_rounded,
-                      isMobile: isMobile,
+              // TAB BUTONLARI (Alış Lotları / Satışlar)
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isMobile ? 16 : 20,
+                  vertical: 4,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _buildTabButton(
+                        0,
+                        isMobile ? 'Alış Lotları' : 'Alış Lotları & Maliyetler',
+                        Icons.history_rounded,
+                        isMobile: isMobile,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _buildTabButton(
-                      1,
-                      isMobile ? 'Satış Geçmişi' : 'Satış & Gerçekleşen Kâr',
-                      Icons.sell_outlined,
-                      isMobile: isMobile,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildTabButton(
+                        1,
+                        isMobile ? 'Satış Geçmişi' : 'Satış & Gerçekleşen Kâr',
+                        Icons.sell_outlined,
+                        isMobile: isMobile,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
 
-            const SizedBox(height: 8),
+              const SizedBox(height: 8),
 
-            // İÇERİK LİSTESİ
-            Expanded(
-              child: _selectedTab == 0
-                  ? _buildLotsTab(fifoResult, currentAsset, isMobile)
-                  : _buildSalesTab(fifoResult, currentAsset, isMobile),
-            ),
-
+              // İÇERİK LİSTESİ
+              Expanded(
+                child: _selectedTab == 0
+                    ? _buildLotsTab(fifoResult, currentAsset, isMobile)
+                    : _buildSalesTab(fifoResult, currentAsset, isMobile),
+              ),
             ],
           ),
         ),
@@ -168,7 +191,10 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
     }
 
     return Dialog(
-      insetPadding: EdgeInsets.symmetric(horizontal: isMobile ? 8 : 20, vertical: isMobile ? 8 : 16),
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 8 : 20,
+        vertical: isMobile ? 8 : 16,
+      ),
       child: Container(
         width: dialogWidth,
         height: dialogHeight,
@@ -216,8 +242,9 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: currentAsset.category.color
-                                    .withValues(alpha: 0.15),
+                                color: currentAsset.category.color.withValues(
+                                  alpha: 0.15,
+                                ),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
@@ -229,7 +256,6 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
                                 ),
                               ),
                             ),
-
                           ],
                         ),
                         const SizedBox(height: 3),
@@ -269,7 +295,10 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
 
             // TAB BUTONLARI (Alış Lotları / Satışlar)
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 20, vertical: 4),
+              padding: EdgeInsets.symmetric(
+                horizontal: isMobile ? 16 : 20,
+                vertical: 4,
+              ),
               child: Row(
                 children: [
                   Expanded(
@@ -301,10 +330,239 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
                   ? _buildLotsTab(fifoResult, currentAsset, isMobile)
                   : _buildSalesTab(fifoResult, currentAsset, isMobile),
             ),
-
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildDebtStatus(Portfolio portfolio, PortfolioAsset asset) {
+    final size = MediaQuery.sizeOf(context);
+    final isMobile = size.width < 700;
+    final transactions = portfolio.transactions.where((tx) {
+      if (tx.assetId != null) return tx.assetId == asset.id;
+      return tx.symbol.toUpperCase() == asset.symbol.toUpperCase() &&
+          tx.name.toLowerCase() == asset.name.toLowerCase();
+    }).toList()..sort((a, b) => b.date.compareTo(a.date));
+    final additions = transactions
+        .where((tx) => tx.type == TransactionType.alis)
+        .toList();
+    final payments = transactions
+        .where((tx) => tx.type == TransactionType.satis)
+        .toList();
+
+    final content = Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppTheme.surfaceLight,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppTheme.borderSubtle),
+            ),
+            child: Wrap(
+              spacing: 24,
+              runSpacing: 14,
+              children: [
+                _buildDebtMetric('Kalan Adet', _formatQty(asset.quantity)),
+                _buildDebtMetric(
+                  'Alış Tarihi Ort. Fiyatı',
+                  Formatters.formatCurrencyPrice(asset.purchasePrice),
+                ),
+                _buildDebtMetric(
+                  'Güncel Fiyat',
+                  Formatters.formatCurrencyPrice(asset.currentPrice),
+                ),
+                _buildDebtMetric(
+                  'Güncel Borç (TL)',
+                  '-${Formatters.currency(asset.currentValue)}',
+                  color: AppColors.danger,
+                ),
+              ],
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              Expanded(
+                child: _buildTabButton(
+                  0,
+                  'Borç Kayıtları (Tarih & Fiyat)',
+                  Icons.history_rounded,
+                  isMobile: isMobile,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildTabButton(
+                  1,
+                  'Ödeme Geçmişi',
+                  Icons.payments_outlined,
+                  isMobile: isMobile,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Expanded(
+          child: _buildDebtTransactions(
+            _selectedTab == 0 ? additions : payments,
+          ),
+        ),
+      ],
+    );
+
+    final title = Row(
+      children: [
+        AssetLogo(
+          iconUrl: asset.iconUrl,
+          symbol: asset.symbol,
+          name: asset.name,
+          category: asset.category,
+          size: 36,
+          iconSize: 18,
+          borderRadius: 9,
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                asset.symbol,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              Text(
+                asset.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    if (widget.isFullScreen) {
+      return Scaffold(
+        backgroundColor: AppTheme.background,
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          title: title,
+        ),
+        body: SafeArea(child: content),
+      );
+    }
+    return Dialog(
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 8 : 20,
+        vertical: isMobile ? 8 : 16,
+      ),
+      child: SizedBox(
+        width: isMobile ? size.width * 0.96 : 840,
+        height: isMobile ? size.height * 0.95 : 720,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 10, 10),
+              child: Row(
+                children: [
+                  Expanded(child: title),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1, color: AppTheme.borderSubtle),
+            Expanded(child: content),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDebtMetric(
+    String label,
+    String value, {
+    Color color = AppColors.textPrimary,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: color,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDebtTransactions(List<PortfolioTransaction> transactions) {
+    if (transactions.isEmpty) {
+      return const Center(
+        child: Text(
+          'Kayıt bulunamadı.',
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
+      );
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: transactions.length,
+      itemBuilder: (context, index) {
+        final tx = transactions[index];
+        final isPayment = tx.type == TransactionType.satis;
+        return Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppTheme.surfaceLight,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppTheme.borderSubtle),
+          ),
+          child: Wrap(
+            spacing: 18,
+            runSpacing: 6,
+            children: [
+              Text(
+                isPayment ? 'Ödeme' : 'Borç Ekleme',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: isPayment ? AppColors.success : AppColors.danger,
+                ),
+              ),
+              Text('Tarih: ${Formatters.date(tx.date)}'),
+              Text('Fiyat: ${Formatters.formatCurrencyPrice(tx.price)}'),
+              Text('Adet: ${_formatQty(tx.quantity)}'),
+              Text('Tutar: ${Formatters.currency(tx.totalAmount)}'),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -345,10 +603,12 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
 
     Widget? metricRealized;
     if (fifoResult.totalRealizedProfit != 0) {
-      final hasRealizedStopaj = currentAsset.category == AssetCategory.fon &&
+      final hasRealizedStopaj =
+          currentAsset.category == AssetCategory.fon &&
           fifoResult.totalRealizedProfit > 0 &&
           currentAsset.effectiveWithholdingTaxRate > 0;
-      final netRealized = fifoResult.totalRealizedProfit -
+      final netRealized =
+          fifoResult.totalRealizedProfit -
           fifoResult.totalRealizedProfit *
               (currentAsset.effectiveWithholdingTaxRate / 100);
       final displayRealized = (hasRealizedStopaj && showNetValues)
@@ -492,10 +752,7 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
                 textAlign: TextAlign.center,
               ),
             ),
-            if (badge != null) ...[
-              const SizedBox(width: 4),
-              badge,
-            ],
+            if (badge != null) ...[const SizedBox(width: 4), badge],
           ],
         ),
         const SizedBox(height: 3),
@@ -541,7 +798,12 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
     );
   }
 
-  Widget _buildTabButton(int index, String label, IconData icon, {bool isMobile = false}) {
+  Widget _buildTabButton(
+    int index,
+    String label,
+    IconData icon, {
+    bool isMobile = false,
+  }) {
     final isSelected = _selectedTab == index;
     final tabColor = index == 0 ? AppTheme.profit : AppTheme.loss;
 
@@ -549,14 +811,19 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
       onTap: () => setState(() => _selectedTab = index),
       borderRadius: BorderRadius.circular(10),
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: isMobile ? 8 : 14, vertical: 8),
+        padding: EdgeInsets.symmetric(
+          horizontal: isMobile ? 8 : 14,
+          vertical: 8,
+        ),
         decoration: BoxDecoration(
           color: isSelected
               ? tabColor.withValues(alpha: 0.15)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: isSelected ? tabColor.withValues(alpha: 0.6) : Colors.transparent,
+            color: isSelected
+                ? tabColor.withValues(alpha: 0.6)
+                : Colors.transparent,
           ),
         ),
         child: Row(
@@ -600,20 +867,24 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
     }
 
     return ListView.builder(
-      padding: EdgeInsets.fromLTRB(isMobile ? 16 : 20, 6, isMobile ? 16 : 20, 16),
+      padding: EdgeInsets.fromLTRB(
+        isMobile ? 16 : 20,
+        6,
+        isMobile ? 16 : 20,
+        16,
+      ),
       itemCount: activeLots.length,
       itemBuilder: (context, index) {
         final lot = activeLots[index];
         final lotProfit = lot.unrealizedProfit(asset.currentPrice);
-        final lotProfitPercent = lot.unrealizedProfitPercent(asset.currentPrice);
+        final lotProfitPercent = lot.unrealizedProfitPercent(
+          asset.currentPrice,
+        );
         final isProfit = lotProfit >= 0;
         final profitColor = isProfit ? AppTheme.profit : AppTheme.loss;
 
         final profitPill = Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 8,
-            vertical: 3.5,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
           decoration: BoxDecoration(
             color: isProfit ? AppTheme.profitBg : AppTheme.lossBg,
             borderRadius: BorderRadius.circular(6),
@@ -821,7 +1092,11 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
   }
 
   // SATIÅ GEÇMİÅİ SEKMESİ
-  Widget _buildSalesTab(FifoResult result, PortfolioAsset asset, bool isMobile) {
+  Widget _buildSalesTab(
+    FifoResult result,
+    PortfolioAsset asset,
+    bool isMobile,
+  ) {
     if (result.saleRecords.isEmpty) {
       return Center(
         child: Column(
@@ -847,30 +1122,36 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
     }
 
     return ListView.builder(
-      padding: EdgeInsets.fromLTRB(isMobile ? 16 : 20, 6, isMobile ? 16 : 20, 16),
+      padding: EdgeInsets.fromLTRB(
+        isMobile ? 16 : 20,
+        6,
+        isMobile ? 16 : 20,
+        16,
+      ),
       itemCount: result.saleRecords.length,
       itemBuilder: (context, index) {
         final saleRecord = result.saleRecords[index];
         final tx = saleRecord.transaction;
 
-        final hasStopaj = tx.category == AssetCategory.fon &&
+        final hasStopaj =
+            tx.category == AssetCategory.fon &&
             saleRecord.realizedProfit > 0 &&
             tx.effectiveWithholdingTaxRate > 0;
         final stopajAmount = hasStopaj
             ? saleRecord.realizedProfit * (tx.effectiveWithholdingTaxRate / 100)
             : 0.0;
         final netRealized = saleRecord.realizedProfit - stopajAmount;
-        final netPct = (hasStopaj &&
-                saleRecord.unitCost > 0 &&
-                tx.quantity > 0)
-            ? (netRealized /
-                    (saleRecord.unitCost * tx.quantity)) *
-                100
+        final netPct = (hasStopaj && saleRecord.unitCost > 0 && tx.quantity > 0)
+            ? (netRealized / (saleRecord.unitCost * tx.quantity)) * 100
             : saleRecord.realizedProfitPercent;
 
         final showNetValues = widget.provider.deductWithholdingTax;
-        final displayRealized = (hasStopaj && showNetValues) ? netRealized : saleRecord.realizedProfit;
-        final displayPct = (hasStopaj && showNetValues) ? netPct : saleRecord.realizedProfitPercent;
+        final displayRealized = (hasStopaj && showNetValues)
+            ? netRealized
+            : saleRecord.realizedProfit;
+        final displayPct = (hasStopaj && showNetValues)
+            ? netPct
+            : saleRecord.realizedProfitPercent;
         final grossRevenue = tx.quantity * tx.price;
         final displayTotalRevenue = (hasStopaj && showNetValues)
             ? (grossRevenue - stopajAmount)
@@ -879,10 +1160,7 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
         final saleProfitColor = isSaleProfit ? AppTheme.profit : AppTheme.loss;
 
         final profitBox = Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 8,
-            vertical: 3.5,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
           decoration: BoxDecoration(
             color: isSaleProfit ? AppTheme.profitBg : AppTheme.lossBg,
             borderRadius: BorderRadius.circular(6),
@@ -965,13 +1243,33 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
                 ),
                 Row(
                   children: [
-                    Expanded(child: _buildSubStat('Satış Fiyatı', Formatters.formatCurrencyPrice(tx.price))),
+                    Expanded(
+                      child: _buildSubStat(
+                        'Satış Fiyatı',
+                        Formatters.formatCurrencyPrice(tx.price),
+                      ),
+                    ),
                     _buildItemDivider(),
-                    Expanded(child: _buildSubStat('Adet', '${_formatQty(tx.quantity)} Adet')),
+                    Expanded(
+                      child: _buildSubStat(
+                        'Adet',
+                        '${_formatQty(tx.quantity)} Adet',
+                      ),
+                    ),
                     _buildItemDivider(),
-                    Expanded(child: _buildSubStat('Maliyet Farkı', Formatters.formatCurrencyPrice(saleRecord.unitCost))),
+                    Expanded(
+                      child: _buildSubStat(
+                        'Maliyet Farkı',
+                        Formatters.formatCurrencyPrice(saleRecord.unitCost),
+                      ),
+                    ),
                     _buildItemDivider(),
-                    Expanded(child: _buildSubStat('Toplam Gelir', Formatters.currency(displayTotalRevenue))),
+                    Expanded(
+                      child: _buildSubStat(
+                        'Toplam Gelir',
+                        Formatters.currency(displayTotalRevenue),
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -1047,13 +1345,33 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
               ),
               Row(
                 children: [
-                  Expanded(child: _buildSubStat('Satış Fiyatı', Formatters.formatCurrencyPrice(tx.price))),
+                  Expanded(
+                    child: _buildSubStat(
+                      'Satış Fiyatı',
+                      Formatters.formatCurrencyPrice(tx.price),
+                    ),
+                  ),
                   _buildItemDivider(),
-                  Expanded(child: _buildSubStat('Adet', '${_formatQty(tx.quantity)} Adet')),
+                  Expanded(
+                    child: _buildSubStat(
+                      'Adet',
+                      '${_formatQty(tx.quantity)} Adet',
+                    ),
+                  ),
                   _buildItemDivider(),
-                  Expanded(child: _buildSubStat('Maliyet Farkı', Formatters.formatCurrencyPrice(saleRecord.unitCost))),
+                  Expanded(
+                    child: _buildSubStat(
+                      'Maliyet Farkı',
+                      Formatters.formatCurrencyPrice(saleRecord.unitCost),
+                    ),
+                  ),
                   _buildItemDivider(),
-                  Expanded(child: _buildSubStat('Toplam Gelir', Formatters.currency(displayTotalRevenue))),
+                  Expanded(
+                    child: _buildSubStat(
+                      'Toplam Gelir',
+                      Formatters.currency(displayTotalRevenue),
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -1079,10 +1397,7 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 10,
-            color: AppTheme.textMuted,
-          ),
+          style: const TextStyle(fontSize: 10, color: AppTheme.textMuted),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),

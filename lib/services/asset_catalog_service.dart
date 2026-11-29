@@ -23,7 +23,6 @@ class AssetSuggestion {
 }
 
 class AssetCatalogService {
-
   /// Fon unvanından kurumsal altyazı türetir
   static String resolveFundSubtitle(String fundName) {
     final upper = fundName
@@ -43,10 +42,12 @@ class AssetCatalogService {
     if (upper.contains('ZIRAAT')) return 'Ziraat • Fon';
     if (upper.contains('VAKIF')) return 'Vakıf Portföy • Fon';
     if (upper.contains('TEB')) return 'TEB Portföy • Fon';
-    if (upper.contains('QNB') || upper.contains('FINANS')) return 'QNB Finans • Fon';
+    if (upper.contains('QNB') || upper.contains('FINANS'))
+      return 'QNB Finans • Fon';
     if (upper.contains('TACIRLER')) return 'Tacirler • Fon';
     if (upper.contains('HEDEF')) return 'Hedef Portföy • Fon';
-    if (upper.contains('MARMARA') || upper.contains('MAC')) return 'Marmara Capital • Fon';
+    if (upper.contains('MARMARA') || upper.contains('MAC'))
+      return 'Marmara Capital • Fon';
     if (upper.contains('ISTANBUL PORTFOY')) return 'İstanbul Portföy • Fon';
     if (upper.contains('OYAK')) return 'Oyak Portföy • Fon';
     if (upper.contains('GEDIK')) return 'Gedik Portföy • Fon';
@@ -58,67 +59,236 @@ class AssetCatalogService {
   // -------------------------------------------------------------
   static const List<Map<String, String>> _knownStocks = [
     // Popüler Borsa Yatırım Fonları (BYF / ETF)
-    {'symbol': 'GLDTR', 'name': 'QNB Portföy Altın Katılım Borsa Yatırım Fonu', 'sub': 'BIST • BYF/Altın', 'isByf': 'true'},
-    {'symbol': 'ZGOLD', 'name': 'Ziraat Portföy Altın Borsa Yatırım Fonu', 'sub': 'BIST • BYF/Altın', 'isByf': 'true'},
-    {'symbol': 'SPY', 'name': 'SPDR S&P 500 ETF Trust', 'sub': 'NYSE • BYF/ETF', 'isByf': 'true'},
-    {'symbol': 'QQQ', 'name': 'Invesco QQQ Trust (Nasdaq 100 ETF)', 'sub': 'NASDAQ • BYF/ETF', 'isByf': 'true'},
-    {'symbol': 'VOO', 'name': 'Vanguard S&P 500 ETF', 'sub': 'NYSE • BYF/ETF', 'isByf': 'true'},
+    {
+      'symbol': 'GLDTR',
+      'name': 'QNB Portföy Altın Katılım Borsa Yatırım Fonu',
+      'sub': 'BIST • BYF/Altın',
+      'isByf': 'true',
+    },
+    {
+      'symbol': 'ZGOLD',
+      'name': 'Ziraat Portföy Altın Borsa Yatırım Fonu',
+      'sub': 'BIST • BYF/Altın',
+      'isByf': 'true',
+    },
+    {
+      'symbol': 'SPY',
+      'name': 'SPDR S&P 500 ETF Trust',
+      'sub': 'NYSE • BYF/ETF',
+      'isByf': 'true',
+    },
+    {
+      'symbol': 'QQQ',
+      'name': 'Invesco QQQ Trust (Nasdaq 100 ETF)',
+      'sub': 'NASDAQ • BYF/ETF',
+      'isByf': 'true',
+    },
+    {
+      'symbol': 'VOO',
+      'name': 'Vanguard S&P 500 ETF',
+      'sub': 'NYSE • BYF/ETF',
+      'isByf': 'true',
+    },
 
     // BIST 30 & Popüler BIST
     {'symbol': 'THYAO', 'name': 'Türk Hava Yolları', 'sub': 'BIST • Havacılık'},
-    {'symbol': 'ASELS', 'name': 'Aselsan Elektronik', 'sub': 'BIST • Savunma Sanayii'},
-    {'symbol': 'EREGL', 'name': 'Ereğli Demir Çelik', 'sub': 'BIST • Demir & Çelik'},
+    {
+      'symbol': 'ASELS',
+      'name': 'Aselsan Elektronik',
+      'sub': 'BIST • Savunma Sanayii',
+    },
+    {
+      'symbol': 'EREGL',
+      'name': 'Ereğli Demir Çelik',
+      'sub': 'BIST • Demir & Çelik',
+    },
     {'symbol': 'KCHOL', 'name': 'Koç Holding', 'sub': 'BIST • Holding'},
     {'symbol': 'SAHOL', 'name': 'Sabancı Holding', 'sub': 'BIST • Holding'},
-    {'symbol': 'TUPRS', 'name': 'Tüpraş Türkiye Petrol Rafinerileri', 'sub': 'BIST • Petrol & Rafineri'},
+    {
+      'symbol': 'TUPRS',
+      'name': 'Tüpraş Türkiye Petrol Rafinerileri',
+      'sub': 'BIST • Petrol & Rafineri',
+    },
     {'symbol': 'SISE', 'name': 'Şişecam', 'sub': 'BIST • Cam Sanayii'},
-    {'symbol': 'BIMAS', 'name': 'BİM Birleşik Mağazalar', 'sub': 'BIST • Perakende Ticaret'},
+    {
+      'symbol': 'BIMAS',
+      'name': 'BİM Birleşik Mağazalar',
+      'sub': 'BIST • Perakende Ticaret',
+    },
     {'symbol': 'AKBNK', 'name': 'Akbank', 'sub': 'BIST • Bankacılık'},
-    {'symbol': 'ISCTR', 'name': 'Türkiye İş Bankası (C)', 'sub': 'BIST • Bankacılık'},
+    {
+      'symbol': 'ISCTR',
+      'name': 'Türkiye İş Bankası (C)',
+      'sub': 'BIST • Bankacılık',
+    },
     {'symbol': 'GARAN', 'name': 'Garanti BBVA', 'sub': 'BIST • Bankacılık'},
-    {'symbol': 'YKBNK', 'name': 'Yapı ve Kredi Bankası', 'sub': 'BIST • Bankacılık'},
+    {
+      'symbol': 'YKBNK',
+      'name': 'Yapı ve Kredi Bankası',
+      'sub': 'BIST • Bankacılık',
+    },
     {'symbol': 'FROTO', 'name': 'Ford Otosan', 'sub': 'BIST • Otomotiv'},
-    {'symbol': 'TOASO', 'name': 'Tofaş Türk Otomobil Fabrikası', 'sub': 'BIST • Otomotiv'},
+    {
+      'symbol': 'TOASO',
+      'name': 'Tofaş Türk Otomobil Fabrikası',
+      'sub': 'BIST • Otomotiv',
+    },
     {'symbol': 'PETKM', 'name': 'Petkim Petrokimya', 'sub': 'BIST • Kimya'},
-    {'symbol': 'PGSUS', 'name': 'Pegasus Hava Taşımacılığı', 'sub': 'BIST • Havacılık'},
-    {'symbol': 'ENKAI', 'name': 'Enka İnşaat', 'sub': 'BIST • İnşaat & Taahhüt'},
-    {'symbol': 'TTKOM', 'name': 'Türk Telekom', 'sub': 'BIST • Telekomünikasyon'},
-    {'symbol': 'TCELL', 'name': 'Turkcell İletişim', 'sub': 'BIST • Telekomünikasyon'},
-    {'symbol': 'KOZAL', 'name': 'Koza Altın İşletmeleri', 'sub': 'BIST • Madencilik Altın'},
-    {'symbol': 'KRDMD', 'name': 'Kardemir Karabük Demir Çelik (D)', 'sub': 'BIST • Demir & Çelik'},
-    {'symbol': 'ASTOR', 'name': 'Astor Enerji', 'sub': 'BIST • Elektrik & Enerji'},
-    {'symbol': 'KONTR', 'name': 'Kontrolmatik Teknoloji', 'sub': 'BIST • Teknoloji Mühendislik'},
-    {'symbol': 'SMRTG', 'name': 'Smart Güneş Enerjisi Teknolojileri', 'sub': 'BIST • Yenilenebilir Enerji'},
-    {'symbol': 'ALARK', 'name': 'Alarko Holding', 'sub': 'BIST • Holding & Enerji'},
-    {'symbol': 'ODAS', 'name': 'Odaş Elektrik Üretim', 'sub': 'BIST • Elektrik'},
+    {
+      'symbol': 'PGSUS',
+      'name': 'Pegasus Hava Taşımacılığı',
+      'sub': 'BIST • Havacılık',
+    },
+    {
+      'symbol': 'ENKAI',
+      'name': 'Enka İnşaat',
+      'sub': 'BIST • İnşaat & Taahhüt',
+    },
+    {
+      'symbol': 'TTKOM',
+      'name': 'Türk Telekom',
+      'sub': 'BIST • Telekomünikasyon',
+    },
+    {
+      'symbol': 'TCELL',
+      'name': 'Turkcell İletişim',
+      'sub': 'BIST • Telekomünikasyon',
+    },
+    {
+      'symbol': 'KOZAL',
+      'name': 'Koza Altın İşletmeleri',
+      'sub': 'BIST • Madencilik Altın',
+    },
+    {
+      'symbol': 'KRDMD',
+      'name': 'Kardemir Karabük Demir Çelik (D)',
+      'sub': 'BIST • Demir & Çelik',
+    },
+    {
+      'symbol': 'ASTOR',
+      'name': 'Astor Enerji',
+      'sub': 'BIST • Elektrik & Enerji',
+    },
+    {
+      'symbol': 'KONTR',
+      'name': 'Kontrolmatik Teknoloji',
+      'sub': 'BIST • Teknoloji Mühendislik',
+    },
+    {
+      'symbol': 'SMRTG',
+      'name': 'Smart Güneş Enerjisi Teknolojileri',
+      'sub': 'BIST • Yenilenebilir Enerji',
+    },
+    {
+      'symbol': 'ALARK',
+      'name': 'Alarko Holding',
+      'sub': 'BIST • Holding & Enerji',
+    },
+    {
+      'symbol': 'ODAS',
+      'name': 'Odaş Elektrik Üretim',
+      'sub': 'BIST • Elektrik',
+    },
     {'symbol': 'EKGYO', 'name': 'Emlak Konut GYO', 'sub': 'BIST • Gayrimenkul'},
-    {'symbol': 'MGROS', 'name': 'Migros Ticaret', 'sub': 'BIST • Perakende Ticaret'},
-    {'symbol': 'SOKM', 'name': 'Şok Marketler', 'sub': 'BIST • Perakende Ticaret'},
-    {'symbol': 'VAKBN', 'name': 'Türkiye Vakıflar Bankası', 'sub': 'BIST • Bankacılık'},
-    {'symbol': 'HALKB', 'name': 'Türkiye Halk Bankası', 'sub': 'BIST • Bankacılık'},
-    {'symbol': 'HEKTS', 'name': 'Hektaş Ticaret', 'sub': 'BIST • Tarım & Kimya'},
-    {'symbol': 'SASA', 'name': 'Sasa Polyester Sanayi', 'sub': 'BIST • Kimya Tekstil'},
+    {
+      'symbol': 'MGROS',
+      'name': 'Migros Ticaret',
+      'sub': 'BIST • Perakende Ticaret',
+    },
+    {
+      'symbol': 'SOKM',
+      'name': 'Şok Marketler',
+      'sub': 'BIST • Perakende Ticaret',
+    },
+    {
+      'symbol': 'VAKBN',
+      'name': 'Türkiye Vakıflar Bankası',
+      'sub': 'BIST • Bankacılık',
+    },
+    {
+      'symbol': 'HALKB',
+      'name': 'Türkiye Halk Bankası',
+      'sub': 'BIST • Bankacılık',
+    },
+    {
+      'symbol': 'HEKTS',
+      'name': 'Hektaş Ticaret',
+      'sub': 'BIST • Tarım & Kimya',
+    },
+    {
+      'symbol': 'SASA',
+      'name': 'Sasa Polyester Sanayi',
+      'sub': 'BIST • Kimya Tekstil',
+    },
     {'symbol': 'ARCLK', 'name': 'Arçelik', 'sub': 'BIST • Beyaz Eşya'},
-    {'symbol': 'VESTL', 'name': 'Vestel Elektronik', 'sub': 'BIST • Elektronik'},
-    {'symbol': 'VESBE', 'name': 'Vestel Beyaz Eşya', 'sub': 'BIST • Beyaz Eşya'},
+    {
+      'symbol': 'VESTL',
+      'name': 'Vestel Elektronik',
+      'sub': 'BIST • Elektronik',
+    },
+    {
+      'symbol': 'VESBE',
+      'name': 'Vestel Beyaz Eşya',
+      'sub': 'BIST • Beyaz Eşya',
+    },
     {'symbol': 'CCOLA', 'name': 'Coca-Cola İçecek', 'sub': 'BIST • İçecek'},
     {'symbol': 'DOAS', 'name': 'Doğuş Otomotiv', 'sub': 'BIST • Otomotiv'},
-    {'symbol': 'TAVHL', 'name': 'TAV Havalimanları Holding', 'sub': 'BIST • Havacılık Hizmetleri'},
+    {
+      'symbol': 'TAVHL',
+      'name': 'TAV Havalimanları Holding',
+      'sub': 'BIST • Havacılık Hizmetleri',
+    },
     {'symbol': 'OYAKC', 'name': 'Oyak Çimento', 'sub': 'BIST • Çimento'},
-    {'symbol': 'BRSAN', 'name': 'Borusan Boru Sanayi', 'sub': 'BIST • Metal Boru'},
-    {'symbol': 'MTRKS', 'name': 'Matriks Bilgi Dağıtım', 'sub': 'BIST • Finansal Yazılım'},
+    {
+      'symbol': 'BRSAN',
+      'name': 'Borusan Boru Sanayi',
+      'sub': 'BIST • Metal Boru',
+    },
+    {
+      'symbol': 'MTRKS',
+      'name': 'Matriks Bilgi Dağıtım',
+      'sub': 'BIST • Finansal Yazılım',
+    },
 
     // ABD / Global Hisseler
     {'symbol': 'AAPL', 'name': 'Apple Inc.', 'sub': 'NASDAQ • Teknoloji'},
-    {'symbol': 'MSFT', 'name': 'Microsoft Corporation', 'sub': 'NASDAQ • Yazılım & Bulut'},
-    {'symbol': 'NVDA', 'name': 'NVIDIA Corporation', 'sub': 'NASDAQ • Yarı İletken Yapay Zeka'},
+    {
+      'symbol': 'MSFT',
+      'name': 'Microsoft Corporation',
+      'sub': 'NASDAQ • Yazılım & Bulut',
+    },
+    {
+      'symbol': 'NVDA',
+      'name': 'NVIDIA Corporation',
+      'sub': 'NASDAQ • Yarı İletken Yapay Zeka',
+    },
     {'symbol': 'TSLA', 'name': 'Tesla Inc.', 'sub': 'NASDAQ • Elektrikli Araç'},
-    {'symbol': 'AMZN', 'name': 'Amazon.com Inc.', 'sub': 'NASDAQ • E-Ticaret & Bulut'},
-    {'symbol': 'GOOGL', 'name': 'Alphabet Inc. (Google)', 'sub': 'NASDAQ • İnternet & Yapay Zeka'},
-    {'symbol': 'META', 'name': 'Meta Platforms (Facebook)', 'sub': 'NASDAQ • Sosyal Medya'},
+    {
+      'symbol': 'AMZN',
+      'name': 'Amazon.com Inc.',
+      'sub': 'NASDAQ • E-Ticaret & Bulut',
+    },
+    {
+      'symbol': 'GOOGL',
+      'name': 'Alphabet Inc. (Google)',
+      'sub': 'NASDAQ • İnternet & Yapay Zeka',
+    },
+    {
+      'symbol': 'META',
+      'name': 'Meta Platforms (Facebook)',
+      'sub': 'NASDAQ • Sosyal Medya',
+    },
     {'symbol': 'NFLX', 'name': 'Netflix Inc.', 'sub': 'NASDAQ • Eğlence'},
-    {'symbol': 'AMD', 'name': 'Advanced Micro Devices (AMD)', 'sub': 'NASDAQ • Yarı İletken'},
-    {'symbol': 'PLTR', 'name': 'Palantir Technologies', 'sub': 'NYSE • Veri Analitiği AI'},
+    {
+      'symbol': 'AMD',
+      'name': 'Advanced Micro Devices (AMD)',
+      'sub': 'NASDAQ • Yarı İletken',
+    },
+    {
+      'symbol': 'PLTR',
+      'name': 'Palantir Technologies',
+      'sub': 'NYSE • Veri Analitiği AI',
+    },
   ];
 
   // -------------------------------------------------------------
@@ -128,29 +298,57 @@ class AssetCatalogService {
     {'symbol': 'BTC', 'name': 'Bitcoin', 'sub': 'Kripto • Piyasa Değeri #1'},
     {'symbol': 'ETH', 'name': 'Ethereum', 'sub': 'Kripto • Akıllı Sözleşmeler'},
     {'symbol': 'SOL', 'name': 'Solana', 'sub': 'Kripto • Yüksek Hızlı Layer 1'},
-    {'symbol': 'BNB', 'name': 'BNB (Binance Coin)', 'sub': 'Kripto • BNB Chain'},
+    {
+      'symbol': 'BNB',
+      'name': 'BNB (Binance Coin)',
+      'sub': 'Kripto • BNB Chain',
+    },
     {'symbol': 'XRP', 'name': 'XRP (Ripple)', 'sub': 'Kripto • Ödemeler'},
     {'symbol': 'DOGE', 'name': 'Dogecoin', 'sub': 'Kripto • Memecoin'},
     {'symbol': 'AVAX', 'name': 'Avalanche', 'sub': 'Kripto • Layer 1 DeFi'},
     {'symbol': 'ADA', 'name': 'Cardano', 'sub': 'Kripto • PoS Blockchain'},
     {'symbol': 'SUI', 'name': 'Sui Network', 'sub': 'Kripto • Move Tabanlı L1'},
     {'symbol': 'PEPE', 'name': 'Pepe', 'sub': 'Kripto • Memecoin'},
-    {'symbol': 'SHIB', 'name': 'Shiba Inu', 'sub': 'Kripto • Memecoin Ecosystem'},
+    {
+      'symbol': 'SHIB',
+      'name': 'Shiba Inu',
+      'sub': 'Kripto • Memecoin Ecosystem',
+    },
     {'symbol': 'LINK', 'name': 'Chainlink', 'sub': 'Kripto • Oracle Network'},
     {'symbol': 'DOT', 'name': 'Polkadot', 'sub': 'Kripto • Multi-Chain'},
-    {'symbol': 'NEAR', 'name': 'NEAR Protocol', 'sub': 'Kripto • Sharding Layer 1'},
+    {
+      'symbol': 'NEAR',
+      'name': 'NEAR Protocol',
+      'sub': 'Kripto • Sharding Layer 1',
+    },
     {'symbol': 'TRX', 'name': 'TRON', 'sub': 'Kripto • Stablecoin Ağı'},
     {'symbol': 'LTC', 'name': 'Litecoin', 'sub': 'Kripto • P2P Para'},
     {'symbol': 'BCH', 'name': 'Bitcoin Cash', 'sub': 'Kripto • P2P Para'},
-    {'symbol': 'POL', 'name': 'Polygon (POL/MATIC)', 'sub': 'Kripto • Ethereum L2'},
+    {
+      'symbol': 'POL',
+      'name': 'Polygon (POL/MATIC)',
+      'sub': 'Kripto • Ethereum L2',
+    },
     {'symbol': 'UNI', 'name': 'Uniswap', 'sub': 'Kripto • DEX Lideri'},
-    {'symbol': 'ATOM', 'name': 'Cosmos Hub', 'sub': 'Kripto • Interoperability'},
+    {
+      'symbol': 'ATOM',
+      'name': 'Cosmos Hub',
+      'sub': 'Kripto • Interoperability',
+    },
     {'symbol': 'RENDER', 'name': 'Render', 'sub': 'Kripto • GPU Rendering AI'},
-    {'symbol': 'FET', 'name': 'Artificial Superintelligence Alliance', 'sub': 'Kripto • Yapay Zeka AI'},
+    {
+      'symbol': 'FET',
+      'name': 'Artificial Superintelligence Alliance',
+      'sub': 'Kripto • Yapay Zeka AI',
+    },
     {'symbol': 'KAS', 'name': 'Kaspa', 'sub': 'Kripto • PoW BlockDAG'},
     {'symbol': 'TON', 'name': 'Toncoin', 'sub': 'Kripto • Telegram Ecosystem'},
     {'symbol': 'APT', 'name': 'Aptos', 'sub': 'Kripto • Move Layer 1'},
-    {'symbol': 'ARB', 'name': 'Arbitrum', 'sub': 'Kripto • Ethereum Optimistic L2'},
+    {
+      'symbol': 'ARB',
+      'name': 'Arbitrum',
+      'sub': 'Kripto • Ethereum Optimistic L2',
+    },
     {'symbol': 'OP', 'name': 'Optimism', 'sub': 'Kripto • OP Stack L2'},
     {'symbol': 'TIA', 'name': 'Celestia', 'sub': 'Kripto • Modüler Veri'},
     {'symbol': 'INJ', 'name': 'Injective', 'sub': 'Kripto • Finans Odaklı L1'},
@@ -160,33 +358,110 @@ class AssetCatalogService {
   // 4. EMTİA (Kıymetli Madenler)
   // -------------------------------------------------------------
   static const List<Map<String, String>> _knownCommodities = [
-    {'symbol': 'GRAM-ALTIN', 'name': 'Gram Altın', 'sub': 'Kapalıçarşı • Gram / TL'},
-    {'symbol': 'CEYREK-ALTIN', 'name': 'Çeyrek Altın', 'sub': 'Darphane • 1.75 gr 22 Ayar'},
-    {'symbol': 'YARIM-ALTIN', 'name': 'Yarım Altın', 'sub': 'Darphane • 3.50 gr 22 Ayar'},
-    {'symbol': 'TAM-ALTIN', 'name': 'Tam Altın', 'sub': 'Darphane • 7.00 gr 22 Ayar'},
-    {'symbol': 'CUMHURIYET-ALTINI', 'name': 'Cumhuriyet Altını (Ata)', 'sub': 'Darphane • 7.216 gr 22 Ayar'},
-    {'symbol': '22-AYAR-BILEZIK', 'name': '22 Ayar Bilezik (Gram)', 'sub': 'Kapalıçarşı • Gram / TL'},
-    {'symbol': 'ONS', 'name': 'Ons Altın (USD)', 'sub': 'Global Piyasa • 31.10 gr USD'},
-    {'symbol': 'GUMUS', 'name': 'Gümüş (Gram / TL)', 'sub': 'Kapalıçarşı • Gram Gümüş'},
+    {
+      'symbol': 'GRAM-ALTIN',
+      'name': 'Gram Altın',
+      'sub': 'Kapalıçarşı • Gram / TL',
+    },
+    {
+      'symbol': 'CEYREK-ALTIN',
+      'name': 'Çeyrek Altın',
+      'sub': 'Darphane • 1.75 gr 22 Ayar',
+    },
+    {
+      'symbol': 'YARIM-ALTIN',
+      'name': 'Yarım Altın',
+      'sub': 'Darphane • 3.50 gr 22 Ayar',
+    },
+    {
+      'symbol': 'TAM-ALTIN',
+      'name': 'Tam Altın',
+      'sub': 'Darphane • 7.00 gr 22 Ayar',
+    },
+    {
+      'symbol': 'CUMHURIYET-ALTINI',
+      'name': 'Cumhuriyet Altını (Ata)',
+      'sub': 'Darphane • 7.216 gr 22 Ayar',
+    },
+    {
+      'symbol': '22-AYAR-BILEZIK',
+      'name': '22 Ayar Bilezik (Gram)',
+      'sub': 'Kapalıçarşı • Gram / TL',
+    },
+    {
+      'symbol': 'ONS',
+      'name': 'Ons Altın (USD)',
+      'sub': 'Global Piyasa • 31.10 gr USD',
+    },
+    {
+      'symbol': 'GUMUS',
+      'name': 'Gümüş (Gram / TL)',
+      'sub': 'Kapalıçarşı • Gram Gümüş',
+    },
     {'symbol': 'PLATIN', 'name': 'Gram Platin', 'sub': 'Piyasa • Gram Platin'},
-    {'symbol': 'ALTIN.S1', 'name': 'Darphane Altın Sertifikası', 'sub': 'Borsa İstanbul • 0.01 gr Altın'},
+    {
+      'symbol': 'ALTIN.S1',
+      'name': 'Darphane Altın Sertifikası',
+      'sub': 'Borsa İstanbul • 0.01 gr Altın',
+    },
   ];
 
   // -------------------------------------------------------------
   // 5. DÖVİZ (Para Birimleri)
   // -------------------------------------------------------------
   static const List<Map<String, String>> _knownCurrencies = [
-    {'symbol': 'USD', 'name': 'Amerikan Doları', 'sub': 'TCMB / Serbest Piyasa • USD/TRY'},
+    {'symbol': 'TRY', 'name': 'Türk Lirası', 'sub': 'Nakit • Sabit 1,00 ₺'},
+    {
+      'symbol': 'USD',
+      'name': 'Amerikan Doları',
+      'sub': 'TCMB / Serbest Piyasa • USD/TRY',
+    },
     {'symbol': 'EUR', 'name': 'Euro', 'sub': 'TCMB / Serbest Piyasa • EUR/TRY'},
-    {'symbol': 'GBP', 'name': 'İngiliz Sterlini', 'sub': 'TCMB / Serbest Piyasa • GBP/TRY'},
-    {'symbol': 'CHF', 'name': 'İsviçre Frangı', 'sub': 'TCMB / Serbest Piyasa • CHF/TRY'},
-    {'symbol': 'CAD', 'name': 'Kanada Doları', 'sub': 'TCMB / Serbest Piyasa • CAD/TRY'},
-    {'symbol': 'JPY', 'name': 'Japon Yeni (100)', 'sub': 'TCMB / Serbest Piyasa • JPY/TRY'},
-    {'symbol': 'SAR', 'name': 'Suudi Arabistan Riyali', 'sub': 'TCMB / Serbest Piyasa • SAR/TRY'},
-    {'symbol': 'AUD', 'name': 'Avustralya Doları', 'sub': 'TCMB / Serbest Piyasa • AUD/TRY'},
-    {'symbol': 'RUB', 'name': 'Rus Rublesi', 'sub': 'TCMB / Serbest Piyasa • RUB/TRY'},
-    {'symbol': 'KWD', 'name': 'Kuveyt Dinarı', 'sub': 'TCMB / Serbest Piyasa • KWD/TRY'},
-    {'symbol': 'AED', 'name': 'BAE Dirhemi', 'sub': 'TCMB / Serbest Piyasa • AED/TRY'},
+    {
+      'symbol': 'GBP',
+      'name': 'İngiliz Sterlini',
+      'sub': 'TCMB / Serbest Piyasa • GBP/TRY',
+    },
+    {
+      'symbol': 'CHF',
+      'name': 'İsviçre Frangı',
+      'sub': 'TCMB / Serbest Piyasa • CHF/TRY',
+    },
+    {
+      'symbol': 'CAD',
+      'name': 'Kanada Doları',
+      'sub': 'TCMB / Serbest Piyasa • CAD/TRY',
+    },
+    {
+      'symbol': 'JPY',
+      'name': 'Japon Yeni (100)',
+      'sub': 'TCMB / Serbest Piyasa • JPY/TRY',
+    },
+    {
+      'symbol': 'SAR',
+      'name': 'Suudi Arabistan Riyali',
+      'sub': 'TCMB / Serbest Piyasa • SAR/TRY',
+    },
+    {
+      'symbol': 'AUD',
+      'name': 'Avustralya Doları',
+      'sub': 'TCMB / Serbest Piyasa • AUD/TRY',
+    },
+    {
+      'symbol': 'RUB',
+      'name': 'Rus Rublesi',
+      'sub': 'TCMB / Serbest Piyasa • RUB/TRY',
+    },
+    {
+      'symbol': 'KWD',
+      'name': 'Kuveyt Dinarı',
+      'sub': 'TCMB / Serbest Piyasa • KWD/TRY',
+    },
+    {
+      'symbol': 'AED',
+      'name': 'BAE Dirhemi',
+      'sub': 'TCMB / Serbest Piyasa • AED/TRY',
+    },
   ];
 
   /// Türkçe karakter duyarsız arama normalizasyonu
@@ -208,17 +483,52 @@ class AssetCatalogService {
     final sym = symbol.trim().toUpperCase();
     if (sym.isEmpty) return false;
     if (TefasService.isCachedFund(sym)) return true;
-    if (sym == 'GPN' || sym == 'KUT' || sym == 'TPZ' || sym == 'TI2' || sym == 'KZL') return true;
+    if (sym == 'GPN' ||
+        sym == 'KUT' ||
+        sym == 'TPZ' ||
+        sym == 'TI2' ||
+        sym == 'KZL')
+      return true;
     const nonFunds = {
-      'USD', 'EUR', 'GBP', 'CHF', 'CAD', 'JPY', 'RUB', 'SAR', 'AUD', 'AED', 'KWD',
-      'BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'ADA', 'DOT', 'TRX', 'LTC', 'BCH', 'UNI',
-      'ONS', 'BYF', 'ETF', 'SPY', 'QQQ', 'VOO', 'AMD'
+      'TRY',
+      'USD',
+      'EUR',
+      'GBP',
+      'CHF',
+      'CAD',
+      'JPY',
+      'RUB',
+      'SAR',
+      'AUD',
+      'AED',
+      'KWD',
+      'BTC',
+      'ETH',
+      'SOL',
+      'BNB',
+      'XRP',
+      'ADA',
+      'DOT',
+      'TRX',
+      'LTC',
+      'BCH',
+      'UNI',
+      'ONS',
+      'BYF',
+      'ETF',
+      'SPY',
+      'QQQ',
+      'VOO',
+      'AMD',
     };
     return RegExp(r'^[A-Z0-9]{3}$').hasMatch(sym) && !nonFunds.contains(sym);
   }
 
   /// Bilinen sabit katalogdan sembol tam eşleşmesi bulur
-  static AssetSuggestion? findCurated(String symbol, [AssetCategory? category]) {
+  static AssetSuggestion? findCurated(
+    String symbol, [
+    AssetCategory? category,
+  ]) {
     final sym = symbol.trim().toUpperCase();
     if (sym.isEmpty) return null;
 
@@ -233,7 +543,11 @@ class AssetCatalogService {
             symbol: s['symbol']!,
             name: s['name']!,
             category: itemCat,
-            iconUrl: MarketDataService.getKnownAssetLogo(s['symbol']!, itemCat, s['name']),
+            iconUrl: MarketDataService.getKnownAssetLogo(
+              s['symbol']!,
+              itemCat,
+              s['name'],
+            ),
             subtitle: s['sub'],
             isByf: isByf,
           );
@@ -249,7 +563,10 @@ class AssetCatalogService {
           symbol: cachedFund.code,
           name: cachedFund.name,
           category: AssetCategory.fon,
-          iconUrl: MarketDataService.resolveFundLogo(cachedFund.code, cachedFund.name),
+          iconUrl: MarketDataService.resolveFundLogo(
+            cachedFund.code,
+            cachedFund.name,
+          ),
           subtitle: resolveFundSubtitle(cachedFund.name),
         );
       }
@@ -262,7 +579,11 @@ class AssetCatalogService {
           symbol: c['symbol']!,
           name: c['name']!,
           category: AssetCategory.kripto,
-          iconUrl: MarketDataService.getKnownAssetLogo(c['symbol']!, AssetCategory.kripto, c['name']),
+          iconUrl: MarketDataService.getKnownAssetLogo(
+            c['symbol']!,
+            AssetCategory.kripto,
+            c['name'],
+          ),
           subtitle: c['sub'],
         );
       }
@@ -275,7 +596,11 @@ class AssetCatalogService {
           symbol: cm['symbol']!,
           name: cm['name']!,
           category: AssetCategory.emtia,
-          iconUrl: MarketDataService.getKnownAssetLogo(cm['symbol']!, AssetCategory.emtia, cm['name']),
+          iconUrl: MarketDataService.getKnownAssetLogo(
+            cm['symbol']!,
+            AssetCategory.emtia,
+            cm['name'],
+          ),
           subtitle: cm['sub'],
         );
       }
@@ -288,7 +613,11 @@ class AssetCatalogService {
           symbol: cu['symbol']!,
           name: cu['name']!,
           category: AssetCategory.doviz,
-          iconUrl: MarketDataService.getKnownAssetLogo(cu['symbol']!, AssetCategory.doviz, cu['name']),
+          iconUrl: MarketDataService.getKnownAssetLogo(
+            cu['symbol']!,
+            AssetCategory.doviz,
+            cu['name'],
+          ),
           subtitle: cu['sub'],
         );
       }
@@ -336,7 +665,8 @@ class AssetCatalogService {
 
     for (final list in searchFutures) {
       for (final item in list) {
-        final key = '${item.category.name}_${item.isByf}_${item.symbol.trim().toUpperCase()}';
+        final key =
+            '${item.category.name}_${item.isByf}_${item.symbol.trim().toUpperCase()}';
         if (!seen.contains(key)) {
           seen.add(key);
           combined.add(item);
@@ -441,16 +771,19 @@ class AssetCatalogService {
 
     final tefasResults = await TefasService.searchFunds(cleanQ);
 
-    return tefasResults.map((f) {
-      final logo = MarketDataService.resolveFundLogo(f.code, f.name);
-      return AssetSuggestion(
-        symbol: f.code,
-        name: f.name,
-        category: AssetCategory.fon,
-        iconUrl: logo,
-        subtitle: resolveFundSubtitle(f.name),
-      );
-    }).take(25).toList();
+    return tefasResults
+        .map((f) {
+          final logo = MarketDataService.resolveFundLogo(f.code, f.name);
+          return AssetSuggestion(
+            symbol: f.code,
+            name: f.name,
+            category: AssetCategory.fon,
+            iconUrl: logo,
+            subtitle: resolveFundSubtitle(f.name),
+          );
+        })
+        .take(25)
+        .toList();
   }
 
   // Hisse arama (Yerel BIST/Global + TradingView Canlı Arama)
@@ -472,14 +805,16 @@ class AssetCatalogService {
         seen.add(sym.toUpperCase());
         final itemCat = isByf ? AssetCategory.fon : AssetCategory.hisse;
         final logo = MarketDataService.getKnownAssetLogo(sym, itemCat, name);
-        results.add(AssetSuggestion(
-          symbol: sym,
-          name: name,
-          category: itemCat,
-          iconUrl: logo,
-          subtitle: sub,
-          isByf: isByf,
-        ));
+        results.add(
+          AssetSuggestion(
+            symbol: sym,
+            name: name,
+            category: itemCat,
+            iconUrl: logo,
+            subtitle: sub,
+            isByf: isByf,
+          ),
+        );
       }
     }
 
@@ -488,7 +823,10 @@ class AssetCatalogService {
       try {
         final url =
             'https://symbol-search.tradingview.com/symbol_search/v3/?text=${Uri.encodeComponent(q)}&exchange=BIST';
-        final resp = await AppHttpClient.get(url, timeout: const Duration(seconds: 5));
+        final resp = await AppHttpClient.get(
+          url,
+          timeout: const Duration(seconds: 5),
+        );
         if (resp != null && resp.statusCode == 200) {
           final data = jsonDecode(resp.body) as Map<String, dynamic>;
           final list = data['symbols'] as List<dynamic>? ?? [];
@@ -528,14 +866,16 @@ class AssetCatalogService {
                   ? 'https://s3-symbol-logo.tradingview.com/$logoid.svg'
                   : MarketDataService.getKnownAssetLogo(sym, itemCat, desc);
 
-              results.add(AssetSuggestion(
-                symbol: sym,
-                name: desc,
-                category: itemCat,
-                iconUrl: logoUrl,
-                subtitle: sub,
-                isByf: isByf,
-              ));
+              results.add(
+                AssetSuggestion(
+                  symbol: sym,
+                  name: desc,
+                  category: itemCat,
+                  iconUrl: logoUrl,
+                  subtitle: sub,
+                  isByf: isByf,
+                ),
+              );
             }
           }
         }
@@ -546,7 +886,10 @@ class AssetCatalogService {
         try {
           final url =
               'https://symbol-search.tradingview.com/symbol_search/v3/?text=${Uri.encodeComponent(q)}';
-          final resp = await AppHttpClient.get(url, timeout: const Duration(seconds: 5));
+          final resp = await AppHttpClient.get(
+            url,
+            timeout: const Duration(seconds: 5),
+          );
           if (resp != null && resp.statusCode == 200) {
             final data = jsonDecode(resp.body) as Map<String, dynamic>;
             final list = data['symbols'] as List<dynamic>? ?? [];
@@ -586,14 +929,16 @@ class AssetCatalogService {
                     ? 'https://s3-symbol-logo.tradingview.com/$logoid.svg'
                     : MarketDataService.getKnownAssetLogo(sym, itemCat, desc);
 
-                results.add(AssetSuggestion(
-                  symbol: sym,
-                  name: desc,
-                  category: itemCat,
-                  iconUrl: logoUrl,
-                  subtitle: sub,
-                  isByf: isByf,
-                ));
+                results.add(
+                  AssetSuggestion(
+                    symbol: sym,
+                    name: desc,
+                    category: itemCat,
+                    iconUrl: logoUrl,
+                    subtitle: sub,
+                    isByf: isByf,
+                  ),
+                );
               }
             }
           }
@@ -619,14 +964,20 @@ class AssetCatalogService {
           _cleanText(name).contains(q) ||
           _cleanText(sub).contains(q)) {
         seen.add(sym.toUpperCase());
-        final logo = MarketDataService.getKnownAssetLogo(sym, AssetCategory.kripto, name);
-        results.add(AssetSuggestion(
-          symbol: sym,
-          name: name,
-          category: AssetCategory.kripto,
-          iconUrl: logo,
-          subtitle: sub,
-        ));
+        final logo = MarketDataService.getKnownAssetLogo(
+          sym,
+          AssetCategory.kripto,
+          name,
+        );
+        results.add(
+          AssetSuggestion(
+            symbol: sym,
+            name: name,
+            category: AssetCategory.kripto,
+            iconUrl: logo,
+            subtitle: sub,
+          ),
+        );
       }
     }
 
@@ -635,7 +986,10 @@ class AssetCatalogService {
       try {
         final url =
             'https://symbol-search.tradingview.com/symbol_search/v3/?text=${Uri.encodeComponent(q)}&search_type=crypto';
-        final resp = await AppHttpClient.get(url, timeout: const Duration(seconds: 4));
+        final resp = await AppHttpClient.get(
+          url,
+          timeout: const Duration(seconds: 4),
+        );
         if (resp != null && resp.statusCode == 200) {
           final data = jsonDecode(resp.body) as Map<String, dynamic>;
           final list = data['symbols'] as List<dynamic>? ?? [];
@@ -650,7 +1004,8 @@ class AssetCatalogService {
               if (sym.contains('.')) sym = sym.split('.').first;
               final desc = (item['description'] as String?) ?? sym;
               final rawLogoid = item['logoid'] as String?;
-              final baseCurrencyLogoid = item['base-currency-logoid'] as String?;
+              final baseCurrencyLogoid =
+                  item['base-currency-logoid'] as String?;
               final logoid = (rawLogoid != null && rawLogoid.isNotEmpty)
                   ? rawLogoid
                   : baseCurrencyLogoid;
@@ -659,15 +1014,21 @@ class AssetCatalogService {
                 seen.add(sym);
                 final logoUrl = (logoid != null && logoid.isNotEmpty)
                     ? 'https://s3-symbol-logo.tradingview.com/$logoid.svg'
-                    : MarketDataService.getKnownAssetLogo(sym, AssetCategory.kripto, desc);
+                    : MarketDataService.getKnownAssetLogo(
+                        sym,
+                        AssetCategory.kripto,
+                        desc,
+                      );
 
-                results.add(AssetSuggestion(
-                  symbol: sym,
-                  name: desc,
-                  category: AssetCategory.kripto,
-                  iconUrl: logoUrl,
-                  subtitle: 'Kripto Para',
-                ));
+                results.add(
+                  AssetSuggestion(
+                    symbol: sym,
+                    name: desc,
+                    category: AssetCategory.kripto,
+                    iconUrl: logoUrl,
+                    subtitle: 'Kripto Para',
+                  ),
+                );
               }
             }
           }
@@ -691,14 +1052,20 @@ class AssetCatalogService {
           _cleanText(sym).contains(q) ||
           _cleanText(name).contains(q) ||
           _cleanText(sub).contains(q)) {
-        final logo = MarketDataService.getKnownAssetLogo(sym, AssetCategory.emtia, name);
-        results.add(AssetSuggestion(
-          symbol: sym,
-          name: name,
-          category: AssetCategory.emtia,
-          iconUrl: logo,
-          subtitle: sub,
-        ));
+        final logo = MarketDataService.getKnownAssetLogo(
+          sym,
+          AssetCategory.emtia,
+          name,
+        );
+        results.add(
+          AssetSuggestion(
+            symbol: sym,
+            name: name,
+            category: AssetCategory.emtia,
+            iconUrl: logo,
+            subtitle: sub,
+          ),
+        );
       }
     }
 
@@ -716,16 +1083,23 @@ class AssetCatalogService {
 
       if (q.isEmpty ||
           _cleanText(sym).contains(q) ||
+          (sym == 'TRY' && q == 'tl') ||
           _cleanText(name).contains(q) ||
           _cleanText(sub).contains(q)) {
-        final logo = MarketDataService.getKnownAssetLogo(sym, AssetCategory.doviz, name);
-        results.add(AssetSuggestion(
-          symbol: sym,
-          name: name,
-          category: AssetCategory.doviz,
-          iconUrl: logo,
-          subtitle: sub,
-        ));
+        final logo = MarketDataService.getKnownAssetLogo(
+          sym,
+          AssetCategory.doviz,
+          name,
+        );
+        results.add(
+          AssetSuggestion(
+            symbol: sym,
+            name: name,
+            category: AssetCategory.doviz,
+            iconUrl: logo,
+            subtitle: sub,
+          ),
+        );
       }
     }
 

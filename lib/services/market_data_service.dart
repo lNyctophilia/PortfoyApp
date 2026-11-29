@@ -132,21 +132,24 @@ class MarketDataService {
   static Future<double> getUsdTryRate() async {
     if (_cachedUsdTryRate != null &&
         _lastUsdTryFetch != null &&
-        DateTime.now().difference(_lastUsdTryFetch!) < const Duration(minutes: 5)) {
+        DateTime.now().difference(_lastUsdTryFetch!) <
+            const Duration(minutes: 5)) {
       return _cachedUsdTryRate!;
     }
 
     try {
       final usdUrl =
           'https://query1.finance.yahoo.com/v8/finance/chart/USDTRY=X?interval=1d&range=5d';
-      final usdResp =
-          await AppHttpClient.get(usdUrl, timeout: const Duration(seconds: 4));
+      final usdResp = await AppHttpClient.get(
+        usdUrl,
+        timeout: const Duration(seconds: 4),
+      );
       if (usdResp != null && usdResp.statusCode == 200) {
         final usdData = jsonDecode(usdResp.body) as Map<String, dynamic>;
         final usdRes =
             (usdData['chart']?['result'] as List<dynamic>?)?.firstOrNull;
-        final rate =
-            (usdRes?['meta']?['regularMarketPrice'] as num?)?.toDouble();
+        final rate = (usdRes?['meta']?['regularMarketPrice'] as num?)
+            ?.toDouble();
         if (rate != null && rate > 0) {
           _cachedUsdTryRate = rate;
           _lastUsdTryFetch = DateTime.now();
@@ -172,21 +175,24 @@ class MarketDataService {
   static Future<double> getEurTryRate() async {
     if (_cachedEurTryRate != null &&
         _lastEurTryFetch != null &&
-        DateTime.now().difference(_lastEurTryFetch!) < const Duration(minutes: 5)) {
+        DateTime.now().difference(_lastEurTryFetch!) <
+            const Duration(minutes: 5)) {
       return _cachedEurTryRate!;
     }
 
     try {
       final eurUrl =
           'https://query1.finance.yahoo.com/v8/finance/chart/EURTRY=X?interval=1d&range=5d';
-      final eurResp =
-          await AppHttpClient.get(eurUrl, timeout: const Duration(seconds: 4));
+      final eurResp = await AppHttpClient.get(
+        eurUrl,
+        timeout: const Duration(seconds: 4),
+      );
       if (eurResp != null && eurResp.statusCode == 200) {
         final eurData = jsonDecode(eurResp.body) as Map<String, dynamic>;
         final eurRes =
             (eurData['chart']?['result'] as List<dynamic>?)?.firstOrNull;
-        final rate =
-            (eurRes?['meta']?['regularMarketPrice'] as num?)?.toDouble();
+        final rate = (eurRes?['meta']?['regularMarketPrice'] as num?)
+            ?.toDouble();
         if (rate != null && rate > 0) {
           _cachedEurTryRate = rate;
           _lastEurTryFetch = DateTime.now();
@@ -223,7 +229,11 @@ class MarketDataService {
     return '${category.name}_$clean';
   }
 
-  static void cacheLogo(String symbol, Object categoryOrUrl, [String? maybeUrl]) {
+  static void cacheLogo(
+    String symbol,
+    Object categoryOrUrl, [
+    String? maybeUrl,
+  ]) {
     AssetCategory? cat;
     String url;
     if (categoryOrUrl is AssetCategory) {
@@ -269,7 +279,11 @@ class MarketDataService {
     final valor = satisValor ?? resolveFallbackSatisValor(code, title);
 
     if (valor <= 1) {
-      return DateTime(settlementDate.year, settlementDate.month, settlementDate.day);
+      return DateTime(
+        settlementDate.year,
+        settlementDate.month,
+        settlementDate.day,
+      );
     }
 
     return subtractBusinessDays(settlementDate, valor - 1);
@@ -282,7 +296,17 @@ class MarketDataService {
         title.contains('LIKIT') ||
         title.contains('KISA VADELI') ||
         title.contains('KISA VADE') ||
-        ['GPN', 'GPB', 'TI1', 'TI6', 'PPF', 'PPZ', 'ZPK', 'HLL', 'NRC'].contains(code)) {
+        [
+          'GPN',
+          'GPB',
+          'TI1',
+          'TI6',
+          'PPF',
+          'PPZ',
+          'ZPK',
+          'HLL',
+          'NRC',
+        ].contains(code)) {
       return 0;
     }
 
@@ -301,7 +325,22 @@ class MarketDataService {
         title.contains('GLOBAL') ||
         title.contains('NASDAQ') ||
         title.contains('DIJITAL YASAM') ||
-        ['GZG', 'GBG', 'GUH', 'TGE', 'OVD', 'IJP', 'IVY', 'TGR', 'DVT', 'ZJ2', 'BUY', 'FIB', 'KTM', 'GGK'].contains(code)) {
+        [
+          'GZG',
+          'GBG',
+          'GUH',
+          'TGE',
+          'OVD',
+          'IJP',
+          'IVY',
+          'TGR',
+          'DVT',
+          'ZJ2',
+          'BUY',
+          'FIB',
+          'KTM',
+          'GGK',
+        ].contains(code)) {
       return 3;
     }
 
@@ -315,7 +354,8 @@ class MarketDataService {
     int remaining = businessDays;
     while (remaining > 0) {
       current = current.subtract(const Duration(days: 1));
-      if (current.weekday != DateTime.saturday && current.weekday != DateTime.sunday) {
+      if (current.weekday != DateTime.saturday &&
+          current.weekday != DateTime.sunday) {
         remaining--;
       }
     }
@@ -323,7 +363,10 @@ class MarketDataService {
   }
 
   /// Fon unvanından veya kodundan alternatif logo URL adaylarını döndürür
-  static List<String> resolveFundLogoCandidates(String fundCode, String fundTitle) {
+  static List<String> resolveFundLogoCandidates(
+    String fundCode,
+    String fundTitle,
+  ) {
     final t = fundTitle
         .toUpperCase()
         .replaceAll('İ', 'I')
@@ -338,51 +381,120 @@ class MarketDataService {
     if (t.contains('TEB') ||
         t.contains('TURK EKONOMI') ||
         t.contains('BNP') ||
-        ['TPZ', 'TKP', 'TEP', 'TPF', 'TGE', 'TKF', 'TDF', 'TDB', 'TTA', 'TTB', 'TTC', 'TTD', 'TZL'].contains(code)) {
-      return const [
-        'https://s3-symbol-logo.tradingview.com/paribas.svg',
-      ];
+        [
+          'TPZ',
+          'TKP',
+          'TEP',
+          'TPF',
+          'TGE',
+          'TKF',
+          'TDF',
+          'TDB',
+          'TTA',
+          'TTB',
+          'TTC',
+          'TTD',
+          'TZL',
+        ].contains(code)) {
+      return const ['https://s3-symbol-logo.tradingview.com/paribas.svg'];
     }
 
     // 2. İş Portföy / İş Bankası
     if (t.contains('IS PORTFOY') ||
         t.contains('IS BANKASI') ||
-        ['TI2', 'TI3', 'TI4', 'TTE', 'TET', 'TLE', 'TLP', 'TMG', 'TAU', 'IST', 'IHK', 'IEY'].contains(code)) {
-      return const [
-        'https://s3-symbol-logo.tradingview.com/is-bankasi.svg',
-      ];
+        [
+          'TI2',
+          'TI3',
+          'TI4',
+          'TTE',
+          'TET',
+          'TLE',
+          'TLP',
+          'TMG',
+          'TAU',
+          'IST',
+          'IHK',
+          'IEY',
+        ].contains(code)) {
+      return const ['https://s3-symbol-logo.tradingview.com/is-bankasi.svg'];
     }
 
     // 3. Ak Portföy / Akbank
     if (t.contains('AK PORTFOY') ||
         t.contains('AKBANK') ||
-        ['AFT', 'AFA', 'AES', 'AFS', 'AGH', 'AK2', 'AK3', 'AK4', 'ALE', 'ALR', 'APB'].contains(code)) {
-      return const [
-        'https://s3-symbol-logo.tradingview.com/akbank.svg',
-      ];
+        [
+          'AFT',
+          'AFA',
+          'AES',
+          'AFS',
+          'AGH',
+          'AK2',
+          'AK3',
+          'AK4',
+          'ALE',
+          'ALR',
+          'APB',
+        ].contains(code)) {
+      return const ['https://s3-symbol-logo.tradingview.com/akbank.svg'];
     }
 
     // 4. Yapı Kredi Portföy
     if (t.contains('YAPI KREDI') ||
         t.contains('YAPI VE KREDI') ||
-        ['YAC', 'YTD', 'YPG', 'YHK', 'YAS', 'YAY', 'YAZ', 'YEF', 'YBE'].contains(code)) {
-      return const [
-        'https://s3-symbol-logo.tradingview.com/yapi-ve-kredi.svg',
-      ];
+        [
+          'YAC',
+          'YTD',
+          'YPG',
+          'YHK',
+          'YAS',
+          'YAY',
+          'YAZ',
+          'YEF',
+          'YBE',
+        ].contains(code)) {
+      return const ['https://s3-symbol-logo.tradingview.com/yapi-ve-kredi.svg'];
     }
 
     // 5. Garanti Portföy / Garanti BBVA
     if (t.contains('GARANTI') ||
-        ['GL1', 'GBV', 'GMR', 'GMA', 'GPY', 'GTA', 'GTL', 'GTZ', 'GPN', 'GPB', 'GZL', 'GKV', 'GKK', 'GAF', 'GOH', 'GPO', 'GNZ', 'GEL', 'GSY', 'GBL'].contains(code)) {
-      return const [
-        'https://s3-symbol-logo.tradingview.com/garanti.svg',
-      ];
+        [
+          'GL1',
+          'GBV',
+          'GMR',
+          'GMA',
+          'GPY',
+          'GTA',
+          'GTL',
+          'GTZ',
+          'GPN',
+          'GPB',
+          'GZL',
+          'GKV',
+          'GKK',
+          'GAF',
+          'GOH',
+          'GPO',
+          'GNZ',
+          'GEL',
+          'GSY',
+          'GBL',
+        ].contains(code)) {
+      return const ['https://s3-symbol-logo.tradingview.com/garanti.svg'];
     }
 
     // 6. QNB Finans Portföy
     if (t.contains('QNB') ||
         t.contains('FINANS') ||
-        ['FNC', 'FBK', 'FYO', 'QFD', 'QFP', 'QFI', 'QFS', 'QPA'].contains(code)) {
+        [
+          'FNC',
+          'FBK',
+          'FYO',
+          'QFD',
+          'QFP',
+          'QFI',
+          'QFS',
+          'QPA',
+        ].contains(code)) {
       return const [
         'https://s3-symbol-logo.tradingview.com/qnb-finansbank.svg',
       ];
@@ -391,9 +503,7 @@ class MarketDataService {
     // 7. Ziraat Portföy / Ziraat Bankası
     if (t.contains('ZIRAAT') ||
         ['ZPE', 'ZPF', 'ZRE', 'ZKP', 'ZEL', 'ZAS', 'ZCN'].contains(code)) {
-      return const [
-        'https://s3-symbol-logo.tradingview.com/ziraat-gyo.svg',
-      ];
+      return const ['https://s3-symbol-logo.tradingview.com/ziraat-gyo.svg'];
     }
 
     // 8. Vakıf Portföy / Vakıfbank
@@ -405,8 +515,7 @@ class MarketDataService {
     }
 
     // 9. Halk Portföy / Halkbank
-    if (t.contains('HALK') ||
-        ['HVT', 'HLK', 'HDK', 'HSY'].contains(code)) {
+    if (t.contains('HALK') || ['HVT', 'HLK', 'HDK', 'HSY'].contains(code)) {
       return const [
         'https://s3-symbol-logo.tradingview.com/t-halk-bankasi.svg',
       ];
@@ -416,67 +525,78 @@ class MarketDataService {
     if (t.contains('KUVEYT') ||
         t.contains('KT PORTFOY') ||
         [
-          'KUT', 'KZL', 'KPD', 'KTM', 'KTK', 'KLU', 'KPU', 'KGV', 'KTV',
-          'KPC', 'KPK', 'KTL', 'KTR', 'KTS', 'KTT', 'KTU', 'DK1', 'EZM',
-          'KAN', 'KAV', 'KBP', 'KBZ', 'KCV', 'KDE', 'KDK', 'KDL', 'KDS',
-          'KDV', 'KDZ', 'KEI', 'KEO', 'KEU', 'KFZ', 'KGM', 'KHP', 'KHU'
+          'KUT',
+          'KZL',
+          'KPD',
+          'KTM',
+          'KTK',
+          'KLU',
+          'KPU',
+          'KGV',
+          'KTV',
+          'KPC',
+          'KPK',
+          'KTL',
+          'KTR',
+          'KTS',
+          'KTT',
+          'KTU',
+          'DK1',
+          'EZM',
+          'KAN',
+          'KAV',
+          'KBP',
+          'KBZ',
+          'KCV',
+          'KDE',
+          'KDK',
+          'KDL',
+          'KDS',
+          'KDV',
+          'KDZ',
+          'KEI',
+          'KEO',
+          'KEU',
+          'KFZ',
+          'KGM',
+          'KHP',
+          'KHU',
         ].contains(code)) {
-      return const [
-        'assets/icons/kuveyt_turk.svg',
-      ];
+      return const ['assets/icons/kuveyt_turk.svg'];
     }
 
     // 11. Deniz Portföy / Denizbank
-    if (t.contains('DENIZ') ||
-        ['DZT', 'DLY', 'DBH'].contains(code)) {
-      return const [
-        'https://s3-symbol-logo.tradingview.com/deniz-gyo.svg',
-      ];
+    if (t.contains('DENIZ') || ['DZT', 'DLY', 'DBH'].contains(code)) {
+      return const ['https://s3-symbol-logo.tradingview.com/deniz-gyo.svg'];
     }
 
     // 12. Albaraka Portföy / Katılım
-    if (t.contains('ALBARAKA') ||
-        ['ALB', 'RBH'].contains(code)) {
-      return const [
-        'https://s3-symbol-logo.tradingview.com/albaraka-turk.svg',
-      ];
+    if (t.contains('ALBARAKA') || ['ALB', 'RBH'].contains(code)) {
+      return const ['https://s3-symbol-logo.tradingview.com/albaraka-turk.svg'];
     }
 
     // 13. Oyak Portföy
-    if (t.contains('OYAK') ||
-        ['OYO', 'OYP', 'OKP'].contains(code)) {
-      return const [
-        'https://s3-symbol-logo.tradingview.com/oyak-cimento.svg',
-      ];
+    if (t.contains('OYAK') || ['OYO', 'OYP', 'OKP'].contains(code)) {
+      return const ['https://s3-symbol-logo.tradingview.com/oyak-cimento.svg'];
     }
 
     // 14. Gedik Portföy
-    if (t.contains('GEDIK') ||
-        ['GDK', 'GDP', 'GKP'].contains(code)) {
-      return const [
-        'https://s3-symbol-logo.tradingview.com/gedik-yatirim.svg',
-      ];
+    if (t.contains('GEDIK') || ['GDK', 'GDP', 'GKP'].contains(code)) {
+      return const ['https://s3-symbol-logo.tradingview.com/gedik-yatirim.svg'];
     }
 
     // 15. İnfo Portföy
-    if (t.contains('INFO') ||
-        ['INF', 'IFP'].contains(code)) {
-      return const [
-        'https://s3-symbol-logo.tradingview.com/info-yatirim.svg',
-      ];
+    if (t.contains('INFO') || ['INF', 'IFP'].contains(code)) {
+      return const ['https://s3-symbol-logo.tradingview.com/info-yatirim.svg'];
     }
 
     // 16. Hedef Portföy
-    if (t.contains('HEDEF') ||
-        ['HDF', 'HKH', 'HMG', 'HYV'].contains(code)) {
-      return const [
-        'https://s3-symbol-logo.tradingview.com/hedef-girisim.svg',
-      ];
+    if (t.contains('HEDEF') || ['HDF', 'HKH', 'HMG', 'HYV'].contains(code)) {
+      return const ['https://s3-symbol-logo.tradingview.com/hedef-girisim.svg'];
     }
 
     // 17. Tacirler Portföy
-    if (t.contains('TACIRLER') ||
-        ['TCD', 'TCB', 'TCA', 'TFI'].contains(code)) {
+    if (t.contains('TACIRLER') || ['TCD', 'TCB', 'TCA', 'TFI'].contains(code)) {
       return const [
         'https://s3-symbol-logo.tradingview.com/tacirler-yatirim.svg',
       ];
@@ -485,9 +605,7 @@ class MarketDataService {
     // 18. Fiba Portföy / Fibabanka
     if (t.contains('FIBA') ||
         ['FIB', 'FPC', 'FPK', 'FPS', 'FBC'].contains(code)) {
-      return const [
-        'https://s3-symbol-logo.tradingview.com/fibabanka.svg',
-      ];
+      return const ['https://s3-symbol-logo.tradingview.com/fibabanka.svg'];
     }
 
     // 19. Global MD Portföy / Actus
@@ -500,39 +618,29 @@ class MarketDataService {
     }
 
     // 20. Osmanlı Portföy
-    if (t.contains('OSMANLI') ||
-        ['OSM', 'OPB'].contains(code)) {
+    if (t.contains('OSMANLI') || ['OSM', 'OPB'].contains(code)) {
       return const [
         'https://s3-symbol-logo.tradingview.com/osmanli-menkul.svg',
       ];
     }
 
     // 21. Ata Portföy
-    if (t.contains('ATA') ||
-        ['AAS', 'AED', 'AES'].contains(code)) {
-      return const [
-        'https://s3-symbol-logo.tradingview.com/ata-gyo.svg',
-      ];
+    if (t.contains('ATA') || ['AAS', 'AED', 'AES'].contains(code)) {
+      return const ['https://s3-symbol-logo.tradingview.com/ata-gyo.svg'];
     }
 
     // 22. Marmara Capital
     if (t.contains('MARMARA') || code == 'MAC') {
-      return const [
-        'https://s3-symbol-logo.tradingview.com/marmara-as.svg',
-      ];
+      return const ['https://s3-symbol-logo.tradingview.com/marmara-as.svg'];
     }
 
     // 23. Azimut Portföy
-    if (t.contains('AZIMUT') ||
-        ['GSP', 'GEO', 'GZL'].contains(code)) {
-      return const [
-        'https://s3-symbol-logo.tradingview.com/azimut.svg',
-      ];
+    if (t.contains('AZIMUT') || ['GSP', 'GEO', 'GZL'].contains(code)) {
+      return const ['https://s3-symbol-logo.tradingview.com/azimut.svg'];
     }
 
     // 24. Ünlü Portföy
-    if (t.contains('UNLU') ||
-        ['UNL', 'UPD'].contains(code)) {
+    if (t.contains('UNLU') || ['UNL', 'UPD'].contains(code)) {
       return const [
         'https://s3-symbol-logo.tradingview.com/unlu-yatirim-holding.svg',
       ];
@@ -540,16 +648,12 @@ class MarketDataService {
 
     // 25. TSKB Portföy
     if (t.contains('TSKB')) {
-      return const [
-        'https://s3-symbol-logo.tradingview.com/t-s-k-b.svg',
-      ];
+      return const ['https://s3-symbol-logo.tradingview.com/t-s-k-b.svg'];
     }
 
     // 26. Nurol Portföy
     if (t.contains('NUROL')) {
-      return const [
-        'https://s3-symbol-logo.tradingview.com/nurol.svg',
-      ];
+      return const ['https://s3-symbol-logo.tradingview.com/nurol.svg'];
     }
 
     // 27. A1 Portföy
@@ -604,7 +708,11 @@ class MarketDataService {
   }
 
   /// Bilinen varlıklar (Fonlar, Döviz, Emtia, Popüler Hisseler) için anlık logo tespiti
-  static String? getKnownAssetLogo(String symbol, AssetCategory category, [String? name]) {
+  static String? getKnownAssetLogo(
+    String symbol,
+    AssetCategory category, [
+    String? name,
+  ]) {
     final sym = symbol.trim().toUpperCase().replaceAll('.IS', '');
     final cacheKey = buildLogoCacheKey(sym, category);
     if (_logoCache.containsKey(cacheKey)) return _logoCache[cacheKey];
@@ -615,7 +723,8 @@ class MarketDataService {
       final isGlobalPayments = legacy.contains('global-payments');
       if (category == AssetCategory.kripto && !legacy.contains('/crypto/')) {
         // Kripto kategorisinde kripto dışı (ör. Garanti/banka/hisse) legacy önbellek kullanılmaz
-      } else if (category != AssetCategory.fon && _isTurkishInstitutionLogo(legacy)) {
+      } else if (category != AssetCategory.fon &&
+          _isTurkishInstitutionLogo(legacy)) {
         // Fon dışı kategorilerde Türk banka/kurum legacy önbelleğini sızdırma
       } else if (category == AssetCategory.fon && isGlobalPayments) {
         // Fonda Global Payments olamaz, geç
@@ -761,7 +870,10 @@ class MarketDataService {
 
   /// API destekliyorsa varlığın resmi logo / ikon URL'sini çeker
   static Future<String?> fetchAssetLogo(
-      String symbol, AssetCategory category, [String? name]) async {
+    String symbol,
+    AssetCategory category, [
+    String? name,
+  ]) async {
     await ensureLogoCacheLoaded();
     final known = getKnownAssetLogo(symbol, category, name);
     if (known != null) return known;
@@ -783,8 +895,10 @@ class MarketDataService {
     try {
       final url =
           'https://symbol-search.tradingview.com/symbol_search/v3/?text=$clean';
-      final response =
-          await AppHttpClient.get(url, timeout: const Duration(seconds: 4));
+      final response = await AppHttpClient.get(
+        url,
+        timeout: const Duration(seconds: 4),
+      );
       if (response == null || response.statusCode != 200) return null;
 
       final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -818,7 +932,8 @@ class MarketDataService {
       match ??= list.first;
 
       if (match is Map<String, dynamic>) {
-        final logoid = match['logoid'] as String? ??
+        final logoid =
+            match['logoid'] as String? ??
             (match['logo'] is Map ? match['logo']['logoid'] as String? : null);
         if (logoid != null && logoid.isNotEmpty) {
           final logoUrl = 'https://s3-symbol-logo.tradingview.com/$logoid.svg';
@@ -828,7 +943,8 @@ class MarketDataService {
 
         final currLogo = match['currency-logoid'] as String?;
         if (currLogo != null && currLogo.isNotEmpty) {
-          final logoUrl = 'https://s3-symbol-logo.tradingview.com/country/$currLogo.svg';
+          final logoUrl =
+              'https://s3-symbol-logo.tradingview.com/country/$currLogo.svg';
           cacheLogo(clean, category, logoUrl);
           return logoUrl;
         }
@@ -848,16 +964,31 @@ class MarketDataService {
   }) async {
     final cleanSymbol = symbol.trim();
     if (cleanSymbol.isEmpty) return null;
+    if (category == AssetCategory.doviz &&
+        (cleanSymbol.toUpperCase() == 'TRY' ||
+            cleanSymbol.toUpperCase() == 'TL')) {
+      return MarketAssetInfo(
+        symbol: 'TRY',
+        name: 'Türk Lirası',
+        currentPrice: 1.0,
+        purchaseDatePrice: 1.0,
+        resolvedCategory: AssetCategory.doviz,
+      );
+    }
 
     try {
       MarketAssetInfo? result;
       switch (category) {
         case AssetCategory.fon:
-          result = await _fetchTefasFund(cleanSymbol.toUpperCase(), purchaseDate);
+          result = await _fetchTefasFund(
+            cleanSymbol.toUpperCase(),
+            purchaseDate,
+          );
           // Eğer TEFAS fonu ise (bilinen TEFAS fonu veya 3 harfli fon kodu) ve TEFAS yanıt vermediyse,
           // kesinlikle yabancı tekil hisseye (örn: GPN -> Global Payments Inc.) düşme!
           if (result == null) {
-            final isTefasFund = AssetCatalogService.isKnownTefasFund(cleanSymbol) ||
+            final isTefasFund =
+                AssetCatalogService.isKnownTefasFund(cleanSymbol) ||
                 (cleanSymbol.length == 3 && !cleanSymbol.endsWith('.IS'));
             if (!isTefasFund) {
               result = await _fetchBistStock(cleanSymbol, purchaseDate);
@@ -867,7 +998,10 @@ class MarketDataService {
         case AssetCategory.hisse:
           result = await _fetchBistStock(cleanSymbol, purchaseDate);
           // Eğer hisse olarak bulunamadıysa TEFAS fonu olarak kontrol et
-          result ??= await _fetchTefasFund(cleanSymbol.toUpperCase(), purchaseDate);
+          result ??= await _fetchTefasFund(
+            cleanSymbol.toUpperCase(),
+            purchaseDate,
+          );
           break;
         case AssetCategory.doviz:
           result = await _fetchCurrency(cleanSymbol, purchaseDate);
@@ -881,8 +1015,7 @@ class MarketDataService {
       }
 
       if (result != null) {
-        final logo = await fetchAssetLogo(
-            cleanSymbol, category, result.name);
+        final logo = await fetchAssetLogo(cleanSymbol, category, result.name);
         return result
             .withResolvedCategory(category)
             .copyWith(iconUrl: logo ?? result.iconUrl);
@@ -901,7 +1034,10 @@ class MarketDataService {
     String fundCode,
     DateTime? purchaseDate,
   ) async {
-    final info = await TefasService.fetchFundPriceHistory(fundCode, periodMonths: 60);
+    final info = await TefasService.fetchFundPriceHistory(
+      fundCode,
+      periodMonths: 60,
+    );
     if (info == null) return null;
 
     final currentPrice = info.currentPrice;
@@ -918,16 +1054,40 @@ class MarketDataService {
     final daily = _calcChange(sortedDates, priceHistory, 1, currentPrice);
     final weekly = _calcChange(sortedDates, priceHistory, 7, currentPrice);
     final monthly = _calcChange(sortedDates, priceHistory, 30, currentPrice);
-    final threeMonthly = _calcChange(sortedDates, priceHistory, 90, currentPrice);
-    final sixMonthly = _calcChange(sortedDates, priceHistory, 180, currentPrice);
+    final threeMonthly = _calcChange(
+      sortedDates,
+      priceHistory,
+      90,
+      currentPrice,
+    );
+    final sixMonthly = _calcChange(
+      sortedDates,
+      priceHistory,
+      180,
+      currentPrice,
+    );
     final yearly = _calcChange(sortedDates, priceHistory, 365, currentPrice);
     final twoYearly = _calcChange(sortedDates, priceHistory, 730, currentPrice);
-    final threeYearly = _calcChange(sortedDates, priceHistory, 1095, currentPrice);
-    final fiveYearly = _calcChange(sortedDates, priceHistory, 1825, currentPrice);
+    final threeYearly = _calcChange(
+      sortedDates,
+      priceHistory,
+      1095,
+      currentPrice,
+    );
+    final fiveYearly = _calcChange(
+      sortedDates,
+      priceHistory,
+      1825,
+      currentPrice,
+    );
     final monthlyReturns = calcMonthlyReturns(priceHistory);
 
     final fundLogo = resolveFundLogo(fundCode, fundTitle);
-    final stopajRate = defaultWithholdingTaxRate(AssetCategory.fon, fundTitle, fundCode);
+    final stopajRate = defaultWithholdingTaxRate(
+      AssetCategory.fon,
+      fundTitle,
+      fundCode,
+    );
 
     return MarketAssetInfo(
       symbol: fundCode,
@@ -1022,8 +1182,10 @@ class MarketDataService {
     try {
       final url =
           'https://query1.finance.yahoo.com/v8/finance/chart/$yahooTicker?interval=1d&range=5y';
-      final response =
-          await AppHttpClient.get(url, timeout: const Duration(seconds: 5));
+      final response = await AppHttpClient.get(
+        url,
+        timeout: const Duration(seconds: 5),
+      );
       if (response == null || response.statusCode != 200) return null;
 
       final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -1031,7 +1193,8 @@ class MarketDataService {
       if (result == null) return null;
 
       final meta = result['meta'] as Map<String, dynamic>;
-      final stockName = (meta['shortName'] as String?) ??
+      final stockName =
+          (meta['shortName'] as String?) ??
           (meta['longName'] as String?) ??
           displaySymbol;
       final currency = (meta['currency'] as String?)?.toUpperCase() ?? 'TRY';
@@ -1044,7 +1207,8 @@ class MarketDataService {
       }
 
       final timestamps = (result['timestamp'] as List<dynamic>?) ?? [];
-      final quote = (result['indicators']?['quote'] as List<dynamic>?)?.firstOrNull;
+      final quote =
+          (result['indicators']?['quote'] as List<dynamic>?)?.firstOrNull;
       final closePrices = (quote?['close'] as List<dynamic>?) ?? [];
 
       final priceHistory = <DateTime, double>{};
@@ -1053,12 +1217,14 @@ class MarketDataService {
         final cp = closePrices[i];
         if (ts is num && cp is num) {
           final d = DateTime.fromMillisecondsSinceEpoch(ts.toInt() * 1000);
-          priceHistory[DateTime(d.year, d.month, d.day)] = cp.toDouble() * fxRate;
+          priceHistory[DateTime(d.year, d.month, d.day)] =
+              cp.toDouble() * fxRate;
         }
       }
 
       final sortedDates = priceHistory.keys.toList()..sort();
-      double currentPrice = (meta['regularMarketPrice'] as num?)?.toDouble() ?? 0.0;
+      double currentPrice =
+          (meta['regularMarketPrice'] as num?)?.toDouble() ?? 0.0;
       if (currentPrice <= 0 && sortedDates.isNotEmpty) {
         currentPrice = (priceHistory[sortedDates.last] ?? 0.0) / fxRate;
       }
@@ -1070,19 +1236,45 @@ class MarketDataService {
         purchasePrice = _findClosestPrice(priceHistory, purchaseDate);
       }
 
-      final metaDaily = (meta['regularMarketChangePercent'] as num?)?.toDouble();
+      final metaDaily = (meta['regularMarketChangePercent'] as num?)
+          ?.toDouble();
       final daily = metaDaily != null
           ? double.parse(metaDaily.toStringAsFixed(2))
           : _calcChange(sortedDates, priceHistory, 1, currentPrice);
 
       final weekly = _calcChange(sortedDates, priceHistory, 7, currentPrice);
       final monthly = _calcChange(sortedDates, priceHistory, 30, currentPrice);
-      final threeMonthly = _calcChange(sortedDates, priceHistory, 90, currentPrice);
-      final sixMonthly = _calcChange(sortedDates, priceHistory, 180, currentPrice);
+      final threeMonthly = _calcChange(
+        sortedDates,
+        priceHistory,
+        90,
+        currentPrice,
+      );
+      final sixMonthly = _calcChange(
+        sortedDates,
+        priceHistory,
+        180,
+        currentPrice,
+      );
       final yearly = _calcChange(sortedDates, priceHistory, 365, currentPrice);
-      final twoYearly = _calcChange(sortedDates, priceHistory, 730, currentPrice);
-      final threeYearly = _calcChange(sortedDates, priceHistory, 1095, currentPrice);
-      final fiveYearly = _calcChange(sortedDates, priceHistory, 1825, currentPrice);
+      final twoYearly = _calcChange(
+        sortedDates,
+        priceHistory,
+        730,
+        currentPrice,
+      );
+      final threeYearly = _calcChange(
+        sortedDates,
+        priceHistory,
+        1095,
+        currentPrice,
+      );
+      final fiveYearly = _calcChange(
+        sortedDates,
+        priceHistory,
+        1825,
+        currentPrice,
+      );
       final monthlyReturns = calcMonthlyReturns(priceHistory);
 
       return MarketAssetInfo(
@@ -1114,6 +1306,16 @@ class MarketDataService {
     String rawSymbol,
     DateTime? purchaseDate,
   ) async {
+    final cleanSymbol = rawSymbol.trim().toUpperCase();
+    if (cleanSymbol == 'TRY' || cleanSymbol == 'TL') {
+      return MarketAssetInfo(
+        symbol: 'TRY',
+        name: 'Türk Lirası',
+        currentPrice: 1.0,
+        purchaseDatePrice: 1.0,
+        resolvedCategory: AssetCategory.doviz,
+      );
+    }
     String code = rawSymbol.replaceAll('/TRY', '').replaceAll('TRY', '').trim();
     code = normalizeSymbol(code);
     if (code == 'DOLAR') code = 'USD';
@@ -1135,8 +1337,10 @@ class MarketDataService {
     try {
       final url =
           'https://query1.finance.yahoo.com/v8/finance/chart/$yahooSym?interval=1d&range=5y';
-      final response =
-          await AppHttpClient.get(url, timeout: const Duration(seconds: 5));
+      final response = await AppHttpClient.get(
+        url,
+        timeout: const Duration(seconds: 5),
+      );
       if (response == null || response.statusCode != 200) return null;
 
       final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -1145,7 +1349,8 @@ class MarketDataService {
 
       final meta = result['meta'] as Map<String, dynamic>;
       final timestamps = (result['timestamp'] as List<dynamic>?) ?? [];
-      final quote = (result['indicators']?['quote'] as List<dynamic>?)?.firstOrNull;
+      final quote =
+          (result['indicators']?['quote'] as List<dynamic>?)?.firstOrNull;
       final closePrices = (quote?['close'] as List<dynamic>?) ?? [];
 
       final priceHistory = <DateTime, double>{};
@@ -1159,7 +1364,8 @@ class MarketDataService {
       }
 
       final sortedDates = priceHistory.keys.toList()..sort();
-      double currentPrice = (meta['regularMarketPrice'] as num?)?.toDouble() ?? 0.0;
+      double currentPrice =
+          (meta['regularMarketPrice'] as num?)?.toDouble() ?? 0.0;
       if (currentPrice <= 0 && sortedDates.isNotEmpty) {
         currentPrice = priceHistory[sortedDates.last] ?? 0.0;
       }
@@ -1169,19 +1375,45 @@ class MarketDataService {
         purchasePrice = _findClosestPrice(priceHistory, purchaseDate);
       }
 
-      final metaDaily = (meta['regularMarketChangePercent'] as num?)?.toDouble();
+      final metaDaily = (meta['regularMarketChangePercent'] as num?)
+          ?.toDouble();
       final daily = metaDaily != null
           ? double.parse(metaDaily.toStringAsFixed(2))
           : _calcChange(sortedDates, priceHistory, 1, currentPrice);
 
       final weekly = _calcChange(sortedDates, priceHistory, 7, currentPrice);
       final monthly = _calcChange(sortedDates, priceHistory, 30, currentPrice);
-      final threeMonthly = _calcChange(sortedDates, priceHistory, 90, currentPrice);
-      final sixMonthly = _calcChange(sortedDates, priceHistory, 180, currentPrice);
+      final threeMonthly = _calcChange(
+        sortedDates,
+        priceHistory,
+        90,
+        currentPrice,
+      );
+      final sixMonthly = _calcChange(
+        sortedDates,
+        priceHistory,
+        180,
+        currentPrice,
+      );
       final yearly = _calcChange(sortedDates, priceHistory, 365, currentPrice);
-      final twoYearly = _calcChange(sortedDates, priceHistory, 730, currentPrice);
-      final threeYearly = _calcChange(sortedDates, priceHistory, 1095, currentPrice);
-      final fiveYearly = _calcChange(sortedDates, priceHistory, 1825, currentPrice);
+      final twoYearly = _calcChange(
+        sortedDates,
+        priceHistory,
+        730,
+        currentPrice,
+      );
+      final threeYearly = _calcChange(
+        sortedDates,
+        priceHistory,
+        1095,
+        currentPrice,
+      );
+      final fiveYearly = _calcChange(
+        sortedDates,
+        priceHistory,
+        1825,
+        currentPrice,
+      );
       final monthlyReturns = calcMonthlyReturns(priceHistory);
 
       final displayName = _currencyName(code);
@@ -1253,7 +1485,10 @@ class MarketDataService {
     } else if (sym.contains('platin')) {
       itemKey = 'gram-platin';
       itemName = 'Gram Platin';
-    } else if (sym.contains('altin') || sym.contains('gram') || sym == 'xau' || sym == 'gau') {
+    } else if (sym.contains('altin') ||
+        sym.contains('gram') ||
+        sym == 'xau' ||
+        sym == 'gau') {
       itemKey = 'gram-altin';
       itemName = 'Gram Altın';
     } else {
@@ -1261,7 +1496,11 @@ class MarketDataService {
     }
 
     // 1. Canlı Kapalıçarşı / Piyasa Fiyatı
-    final info = await _fetchTruncgilSingle(itemKey, isCurrency: false, fallbackName: itemName);
+    final info = await _fetchTruncgilSingle(
+      itemKey,
+      isCurrency: false,
+      fallbackName: itemName,
+    );
 
     // 2. Ons ve Döviz geçmişi üzerinden tam tarihsel grafik ve yüzdesel değişimler
     final history = await _fetchCommodityHistory(itemKey);
@@ -1278,7 +1517,9 @@ class MarketDataService {
     }
 
     final sortedDates = history.keys.toList()..sort();
-    final latestHistoryPrice = sortedDates.isNotEmpty ? (history[sortedDates.last] ?? 0.0) : 0.0;
+    final latestHistoryPrice = sortedDates.isNotEmpty
+        ? (history[sortedDates.last] ?? 0.0)
+        : 0.0;
 
     if (currentPrice <= 0 && latestHistoryPrice > 0) {
       currentPrice = latestHistoryPrice;
@@ -1343,7 +1584,9 @@ class MarketDataService {
   }
 
   // Emtia için tarihsel fiyat serisi oluşturucu
-  static Future<Map<DateTime, double>> _fetchCommodityHistory(String itemKey) async {
+  static Future<Map<DateTime, double>> _fetchCommodityHistory(
+    String itemKey,
+  ) async {
     try {
       final isSilver = itemKey == 'gumus';
       final isOns = itemKey == 'ons';
@@ -1351,21 +1594,31 @@ class MarketDataService {
 
       final futuresUrl =
           'https://query1.finance.yahoo.com/v8/finance/chart/$commoditySym?interval=1d&range=5y';
-      final respFutures = await AppHttpClient.get(futuresUrl, timeout: const Duration(seconds: 5));
+      final respFutures = await AppHttpClient.get(
+        futuresUrl,
+        timeout: const Duration(seconds: 5),
+      );
       if (respFutures == null || respFutures.statusCode != 200) return {};
 
       final dataFutures = jsonDecode(respFutures.body) as Map<String, dynamic>;
-      final resFutures = (dataFutures['chart']?['result'] as List<dynamic>?)?.firstOrNull;
+      final resFutures =
+          (dataFutures['chart']?['result'] as List<dynamic>?)?.firstOrNull;
       if (resFutures == null) return {};
 
       final tsFutures = (resFutures['timestamp'] as List<dynamic>?) ?? [];
-      final closesFutures = (resFutures['indicators']?['quote']?[0]?['close'] as List<dynamic>?) ?? [];
+      final closesFutures =
+          (resFutures['indicators']?['quote']?[0]?['close']
+              as List<dynamic>?) ??
+          [];
 
       final Map<DateTime, double> futuresMap = {};
       for (int i = 0; i < tsFutures.length && i < closesFutures.length; i++) {
         if (tsFutures[i] is num && closesFutures[i] is num) {
-          final d = DateTime.fromMillisecondsSinceEpoch((tsFutures[i] as int) * 1000);
-          futuresMap[DateTime(d.year, d.month, d.day)] = (closesFutures[i] as num).toDouble();
+          final d = DateTime.fromMillisecondsSinceEpoch(
+            (tsFutures[i] as int) * 1000,
+          );
+          futuresMap[DateTime(d.year, d.month, d.day)] =
+              (closesFutures[i] as num).toDouble();
         }
       }
 
@@ -1376,21 +1629,30 @@ class MarketDataService {
       // Gram bazlı TL hesabı için USD/TRY kuru geçmişi
       final usdUrl =
           'https://query1.finance.yahoo.com/v8/finance/chart/USDTRY=X?interval=1d&range=5y';
-      final respUsd = await AppHttpClient.get(usdUrl, timeout: const Duration(seconds: 5));
+      final respUsd = await AppHttpClient.get(
+        usdUrl,
+        timeout: const Duration(seconds: 5),
+      );
       if (respUsd == null || respUsd.statusCode != 200) return {};
 
       final dataUsd = jsonDecode(respUsd.body) as Map<String, dynamic>;
-      final resUsd = (dataUsd['chart']?['result'] as List<dynamic>?)?.firstOrNull;
+      final resUsd =
+          (dataUsd['chart']?['result'] as List<dynamic>?)?.firstOrNull;
       if (resUsd == null) return {};
 
       final tsUsd = (resUsd['timestamp'] as List<dynamic>?) ?? [];
-      final closesUsd = (resUsd['indicators']?['quote']?[0]?['close'] as List<dynamic>?) ?? [];
+      final closesUsd =
+          (resUsd['indicators']?['quote']?[0]?['close'] as List<dynamic>?) ??
+          [];
 
       final Map<DateTime, double> usdMap = {};
       for (int i = 0; i < tsUsd.length && i < closesUsd.length; i++) {
         if (tsUsd[i] is num && closesUsd[i] is num) {
-          final d = DateTime.fromMillisecondsSinceEpoch((tsUsd[i] as int) * 1000);
-          usdMap[DateTime(d.year, d.month, d.day)] = (closesUsd[i] as num).toDouble();
+          final d = DateTime.fromMillisecondsSinceEpoch(
+            (tsUsd[i] as int) * 1000,
+          );
+          usdMap[DateTime(d.year, d.month, d.day)] = (closesUsd[i] as num)
+              .toDouble();
         }
       }
 
@@ -1400,7 +1662,8 @@ class MarketDataService {
       for (final entry in futuresMap.entries) {
         final day = entry.key;
         final onsPrice = entry.value;
-        final usd = usdMap[day] ??
+        final usd =
+            usdMap[day] ??
             usdMap[day.subtract(const Duration(days: 1))] ??
             usdMap[day.subtract(const Duration(days: 2))] ??
             usdMap[day.subtract(const Duration(days: 3))] ??
@@ -1444,7 +1707,8 @@ class MarketDataService {
           .replaceAll(',', '.');
       final currentPrice = double.tryParse(cleanSatis) ?? 0.0;
 
-      final degisimStr = (item['Değişim'] as String?)
+      final degisimStr =
+          (item['Değişim'] as String?)
               ?.replaceAll('%', '')
               .replaceAll(',', '.')
               .trim() ??
@@ -1510,15 +1774,19 @@ class MarketDataService {
       final pair = '${sym}TRY';
       final tickerUri =
           'https://api.binance.com/api/v3/ticker/24hr?symbol=$pair';
-      final tickerResp =
-          await AppHttpClient.get(tickerUri, timeout: const Duration(seconds: 4));
+      final tickerResp = await AppHttpClient.get(
+        tickerUri,
+        timeout: const Duration(seconds: 4),
+      );
 
       if (tickerResp != null && tickerResp.statusCode == 200) {
         final tickerData = jsonDecode(tickerResp.body) as Map<String, dynamic>;
         final currentPrice =
             double.tryParse(tickerData['lastPrice']?.toString() ?? '') ?? 0.0;
-        final dailyChange = double.tryParse(
-                tickerData['priceChangePercent']?.toString() ?? '') ??
+        final dailyChange =
+            double.tryParse(
+              tickerData['priceChangePercent']?.toString() ?? '',
+            ) ??
             0.0;
 
         if (currentPrice > 0) {
@@ -1526,8 +1794,10 @@ class MarketDataService {
           try {
             final klinesUri =
                 'https://api.binance.com/api/v3/klines?symbol=$pair&interval=1d&limit=1000';
-            final klinesResp =
-                await AppHttpClient.get(klinesUri, timeout: const Duration(seconds: 4));
+            final klinesResp = await AppHttpClient.get(
+              klinesUri,
+              timeout: const Duration(seconds: 4),
+            );
             if (klinesResp != null && klinesResp.statusCode == 200) {
               final klinesList = jsonDecode(klinesResp.body) as List<dynamic>;
               for (final item in klinesList) {
@@ -1549,21 +1819,54 @@ class MarketDataService {
           }
 
           final sortedDates = priceHistory.keys.toList()..sort();
-          final weekly = _calcChange(sortedDates, priceHistory, 7, currentPrice);
-          final monthly =
-              _calcChange(sortedDates, priceHistory, 30, currentPrice);
-          final threeMonthly =
-              _calcChange(sortedDates, priceHistory, 90, currentPrice);
-          final sixMonthly =
-              _calcChange(sortedDates, priceHistory, 180, currentPrice);
-          final yearly =
-              _calcChange(sortedDates, priceHistory, 365, currentPrice);
-          final twoYearly =
-              _calcChange(sortedDates, priceHistory, 730, currentPrice);
-          final threeYearly =
-              _calcChange(sortedDates, priceHistory, 1095, currentPrice);
-          final fiveYearly =
-              _calcChange(sortedDates, priceHistory, 1825, currentPrice);
+          final weekly = _calcChange(
+            sortedDates,
+            priceHistory,
+            7,
+            currentPrice,
+          );
+          final monthly = _calcChange(
+            sortedDates,
+            priceHistory,
+            30,
+            currentPrice,
+          );
+          final threeMonthly = _calcChange(
+            sortedDates,
+            priceHistory,
+            90,
+            currentPrice,
+          );
+          final sixMonthly = _calcChange(
+            sortedDates,
+            priceHistory,
+            180,
+            currentPrice,
+          );
+          final yearly = _calcChange(
+            sortedDates,
+            priceHistory,
+            365,
+            currentPrice,
+          );
+          final twoYearly = _calcChange(
+            sortedDates,
+            priceHistory,
+            730,
+            currentPrice,
+          );
+          final threeYearly = _calcChange(
+            sortedDates,
+            priceHistory,
+            1095,
+            currentPrice,
+          );
+          final fiveYearly = _calcChange(
+            sortedDates,
+            priceHistory,
+            1825,
+            currentPrice,
+          );
           final monthlyReturns = calcMonthlyReturns(priceHistory);
 
           final logo = getKnownAssetLogo(sym, AssetCategory.kripto, name);
@@ -1604,8 +1907,10 @@ class MarketDataService {
       final yahooSym = '$sym-USD';
       final url =
           'https://query1.finance.yahoo.com/v8/finance/chart/$yahooSym?interval=1d&range=5y';
-      final response =
-          await AppHttpClient.get(url, timeout: const Duration(seconds: 4));
+      final response = await AppHttpClient.get(
+        url,
+        timeout: const Duration(seconds: 4),
+      );
       if (response == null || response.statusCode != 200) return null;
 
       final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -1651,22 +1956,45 @@ class MarketDataService {
         purchasePrice = _findClosestPrice(priceHistory, purchaseDate);
       }
 
-      final metaDaily =
-          (meta['regularMarketChangePercent'] as num?)?.toDouble();
+      final metaDaily = (meta['regularMarketChangePercent'] as num?)
+          ?.toDouble();
       final daily = metaDaily != null
           ? double.parse(metaDaily.toStringAsFixed(2))
           : _calcChange(sortedDates, priceHistory, 1, currentPrice);
 
       final weekly = _calcChange(sortedDates, priceHistory, 7, currentPrice);
       final monthly = _calcChange(sortedDates, priceHistory, 30, currentPrice);
-      final threeMonthly =
-          _calcChange(sortedDates, priceHistory, 90, currentPrice);
-      final sixMonthly =
-          _calcChange(sortedDates, priceHistory, 180, currentPrice);
+      final threeMonthly = _calcChange(
+        sortedDates,
+        priceHistory,
+        90,
+        currentPrice,
+      );
+      final sixMonthly = _calcChange(
+        sortedDates,
+        priceHistory,
+        180,
+        currentPrice,
+      );
       final yearly = _calcChange(sortedDates, priceHistory, 365, currentPrice);
-      final twoYearly = _calcChange(sortedDates, priceHistory, 730, currentPrice);
-      final threeYearly = _calcChange(sortedDates, priceHistory, 1095, currentPrice);
-      final fiveYearly = _calcChange(sortedDates, priceHistory, 1825, currentPrice);
+      final twoYearly = _calcChange(
+        sortedDates,
+        priceHistory,
+        730,
+        currentPrice,
+      );
+      final threeYearly = _calcChange(
+        sortedDates,
+        priceHistory,
+        1095,
+        currentPrice,
+      );
+      final fiveYearly = _calcChange(
+        sortedDates,
+        priceHistory,
+        1825,
+        currentPrice,
+      );
       final monthlyReturns = calcMonthlyReturns(priceHistory);
 
       final logo = getKnownAssetLogo(sym, AssetCategory.kripto, name);
@@ -1698,9 +2026,7 @@ class MarketDataService {
   // -------------------------------------------------------------
   // YARDIMCI HESAPLAMALAR
   // -------------------------------------------------------------
-  static Map<String, double> calcMonthlyReturns(
-    Map<DateTime, double> history,
-  ) {
+  static Map<String, double> calcMonthlyReturns(Map<DateTime, double> history) {
     if (history.isEmpty) return {};
     final sortedDates = history.keys.toList()..sort();
     if (sortedDates.isEmpty) return {};
@@ -1738,6 +2064,7 @@ class MarketDataService {
 
     return monthlyReturns;
   }
+
   static double? _findClosestPrice(
     Map<DateTime, double> history,
     DateTime targetDate,

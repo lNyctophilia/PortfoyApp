@@ -20,16 +20,21 @@ class AssetLot {
 
   double get totalOriginalCost => originalQuantity * purchasePrice;
   double get totalRemainingCost => remainingQuantity * purchasePrice;
-  double get soldQuantity => (originalQuantity - remainingQuantity).clamp(0.0, originalQuantity);
+  double get soldQuantity =>
+      (originalQuantity - remainingQuantity).clamp(0.0, originalQuantity);
 
   bool get isFullySold => remainingQuantity <= 0.000001;
-  bool get isPartiallySold => remainingQuantity > 0.000001 && remainingQuantity < (originalQuantity - 0.000001);
+  bool get isPartiallySold =>
+      remainingQuantity > 0.000001 &&
+      remainingQuantity < (originalQuantity - 0.000001);
   bool get isActive => remainingQuantity >= (originalQuantity - 0.000001);
 
-  double unrealizedProfit(double currentPrice) => (currentPrice - purchasePrice) * remainingQuantity;
+  double unrealizedProfit(double currentPrice) =>
+      (currentPrice - purchasePrice) * remainingQuantity;
 
-  double unrealizedProfitPercent(double currentPrice) =>
-      purchasePrice > 0 ? ((currentPrice - purchasePrice) / purchasePrice) * 100 : 0.0;
+  double unrealizedProfitPercent(double currentPrice) => purchasePrice > 0
+      ? ((currentPrice - purchasePrice) / purchasePrice) * 100
+      : 0.0;
 }
 
 /// Bir satış işleminde hangi lottan ne kadar düşüldüğünü gösterir.
@@ -78,7 +83,8 @@ class FifoResult {
     required this.saleRecords,
   });
 
-  List<AssetLot> get activeLots => allLots.where((l) => !l.isFullySold).toList();
+  List<AssetLot> get activeLots =>
+      allLots.where((l) => !l.isFullySold).toList();
 
   double get remainingQuantity =>
       allLots.fold(0.0, (sum, l) => sum + l.remainingQuantity);
@@ -122,16 +128,28 @@ class FifoCalculator {
     Portfolio portfolio,
     String symbol, {
     PortfolioAsset? assetFallback,
+    String? assetId,
+    String? assetName,
   }) {
     final cleanSymbol = symbol.trim().toUpperCase();
+    bool matchesAsset(PortfolioTransaction transaction) {
+      if (transaction.symbol.trim().toUpperCase() != cleanSymbol) return false;
+      if (assetId != null && transaction.assetId != null) {
+        return transaction.assetId == assetId;
+      }
+      if (assetName != null) {
+        return transaction.name.trim().toLowerCase() ==
+            assetName.trim().toLowerCase();
+      }
+      return assetId == null;
+    }
 
     // 1. Alış işlemlerini kronolojik (en eski -> en yeni) sırala
-    final alisTransactions = portfolio.transactions
-        .where((t) =>
-            t.type == TransactionType.alis &&
-            t.symbol.trim().toUpperCase() == cleanSymbol)
-        .toList()
-      ..sort((a, b) => a.date.compareTo(b.date));
+    final alisTransactions =
+        portfolio.transactions
+            .where((t) => t.type == TransactionType.alis && matchesAsset(t))
+            .toList()
+          ..sort((a, b) => a.date.compareTo(b.date));
 
     final List<AssetLot> lots = [];
 
@@ -149,8 +167,10 @@ class FifoCalculator {
     } else {
       // Eğer hem varlık var hem de işlem kayıtları var ise,
       // İşlem kayıtlarının toplam miktarı mevcut varlık miktarından küçükse başlangıç lotu ekle
-      final totalAlisTxQty =
-          alisTransactions.fold(0.0, (sum, t) => sum + t.quantity);
+      final totalAlisTxQty = alisTransactions.fold(
+        0.0,
+        (sum, t) => sum + t.quantity,
+      );
       if (assetFallback != null &&
           assetFallback.quantity > (totalAlisTxQty + 0.0001)) {
         final initialBaseQty = assetFallback.quantity - totalAlisTxQty;
@@ -179,12 +199,11 @@ class FifoCalculator {
     }
 
     // 2. Satış işlemlerini kronolojik (en eski -> en yeni) sırala
-    final satisTransactions = portfolio.transactions
-        .where((t) =>
-            t.type == TransactionType.satis &&
-            t.symbol.trim().toUpperCase() == cleanSymbol)
-        .toList()
-      ..sort((a, b) => a.date.compareTo(b.date));
+    final satisTransactions =
+        portfolio.transactions
+            .where((t) => t.type == TransactionType.satis && matchesAsset(t))
+            .toList()
+          ..sort((a, b) => a.date.compareTo(b.date));
 
     final List<FifoSaleRecord> saleRecords = [];
 
@@ -220,8 +239,9 @@ class FifoCalculator {
       final unitCost = sale.quantity > 0 ? (saleCost / sale.quantity) : 0.0;
       final totalRevenue = sale.quantity * sale.price;
       final realizedProfit = totalRevenue - saleCost;
-      final realizedProfitPercent =
-          saleCost > 0 ? ((totalRevenue - saleCost) / saleCost) * 100 : 0.0;
+      final realizedProfitPercent = saleCost > 0
+          ? ((totalRevenue - saleCost) / saleCost) * 100
+          : 0.0;
 
       saleRecords.add(
         FifoSaleRecord(
@@ -248,6 +268,8 @@ class FifoCalculator {
     String symbol,
     double saleQuantity, {
     PortfolioAsset? assetFallback,
+    String? assetId,
+    String? assetName,
   }) {
     if (saleQuantity <= 0) {
       return FifoCostEstimation(
@@ -263,6 +285,8 @@ class FifoCalculator {
       portfolio,
       symbol,
       assetFallback: assetFallback,
+      assetId: assetId,
+      assetName: assetName,
     );
 
     double neededQty = saleQuantity;

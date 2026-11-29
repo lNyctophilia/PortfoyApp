@@ -9,6 +9,8 @@ import 'period_performance_badge.dart';
 import '../features/model_portfolio/services/model_portfolio_service.dart';
 import '../features/model_portfolio/widgets/model_portfolio_badge.dart';
 import '../features/model_portfolio/widgets/model_period_performance_row.dart';
+import '../features/debt_portfolio/widgets/debt_card_content.dart';
+import '../features/debt_portfolio/widgets/debt_portfolio_badge.dart';
 
 class PortfolioCard extends StatefulWidget {
   final Portfolio portfolio;
@@ -66,429 +68,458 @@ class _PortfolioCardState extends State<PortfolioCard> {
           duration: const Duration(milliseconds: 180),
           opacity: p.isVisible ? 1.0 : 0.72,
           child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOutCubic,
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: AppTheme.surface,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: _isHovered ? AppTheme.primaryLight : AppTheme.borderSubtle,
-              width: 1.2,
-            ),
-            boxShadow: _isHovered
-                ? [
-                    BoxShadow(
-                      color: AppTheme.primary.withValues(alpha: 0.15),
-                      blurRadius: 18,
-                      offset: const Offset(0, 4),
-                    ),
-                  ]
-                : [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.2),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-          ),
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ÜST KISIM: Sol tarafta Portföy İsmi, Sağ tarafta Rozetler ve Menü
-              Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      // Sol: Portföy İsmi
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              p.name,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                                color: AppTheme.textPrimary,
-                                letterSpacing: -0.3,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            if (p.description.isNotEmpty) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                p.description,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppTheme.textMuted,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
-                          ],
-                        ),
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: AppTheme.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: _isHovered
+                    ? AppTheme.primaryLight
+                    : AppTheme.borderSubtle,
+                width: 1.2,
+              ),
+              boxShadow: _isHovered
+                  ? [
+                      BoxShadow(
+                        color: AppTheme.primary.withValues(alpha: 0.15),
+                        blurRadius: 18,
+                        offset: const Offset(0, 4),
                       ),
-                      const SizedBox(width: 8),
-
-                      // Sağ Üst: Rozetler ve Menü
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (p.isModel) ...[
-                            const ModelPortfolioBadge(compact: true),
-                            const SizedBox(width: 6),
-                          ],
-                          if (!p.isVisible) ...[
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppTheme.warning.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: AppTheme.warning.withValues(alpha: 0.3),
-                                ),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.visibility_off_rounded,
-                                    size: 11,
-                                    color: AppTheme.warning,
-                                  ),
-                                  SizedBox(width: 3),
-                                  Text(
-                                    'Gizli',
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppTheme.warning,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                          ],
-                          const SizedBox(width: 2),
-                          PopupMenuButton<String>(
-                            tooltip: 'Seçenekler',
-                            padding: EdgeInsets.zero,
-                            icon: const Icon(
-                              Icons.more_vert_rounded,
-                              size: 18,
-                              color: AppTheme.textMuted,
-                            ),
-                            color: AppTheme.surfaceElevated,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              side: const BorderSide(color: AppTheme.border),
-                            ),
-                            onSelected: (value) {
-                              if (value == 'toggle_visibility') {
-                                widget.onToggleVisibility?.call();
-                              } else if (value == 'reorder') {
-                                widget.onReorder?.call();
-                              } else if (value == 'edit') {
-                                widget.onEdit();
-                              } else if (value == 'delete') {
-                                widget.onDelete();
-                              }
-                            },
-                            itemBuilder: (context) => [
-                              PopupMenuItem(
-                                value: 'toggle_visibility',
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      p.isVisible
-                                          ? Icons.visibility_off_outlined
-                                          : Icons.visibility_outlined,
-                                      size: 16,
-                                      color: p.isVisible
-                                          ? AppTheme.warning
-                                          : AppTheme.profit,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      p.isVisible
-                                          ? 'Cüzdandan Gizle'
-                                          : 'Cüzdanda Göster',
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const PopupMenuItem(
-                                value: 'reorder',
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.swap_vert_rounded, size: 16),
-                                    SizedBox(width: 8),
-                                    Text('Sıra Değiştir'),
-                                  ],
-                                ),
-                              ),
-                              const PopupMenuItem(
-                                value: 'edit',
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.edit_outlined, size: 16),
-                                    SizedBox(width: 8),
-                                    Text('Portföyü Düzenle'),
-                                  ],
-                                ),
-                              ),
-                              const PopupMenuItem(
-                                value: 'delete',
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.delete_outline,
-                                        size: 16, color: AppTheme.loss),
-                                    SizedBox(width: 8),
-                                    Text('Portföyü Sil',
-                                        style: TextStyle(color: AppTheme.loss)),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+                    ]
+                  : [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.2),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
                       ),
                     ],
-                  ),
-              const SizedBox(height: 12),
-
-              if (p.isModel) ...[
-                Builder(
-                  builder: (context) {
-                    final modelAnalysis = ModelPortfolioService.analyze(p);
-                    final oneYearVal = modelAnalysis.periodReturns['1Y'] ?? 0.0;
-                    final avgVal = modelAnalysis.averageMonthlyReturn;
-                    final isModelProfit = oneYearVal >= 0;
-                    final modelColor = isModelProfit ? AppTheme.profit : AppTheme.loss;
-
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    '1 Yıllık Getiri (Backtest)',
-                                    style: TextStyle(
-                                      color: AppTheme.textMuted,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerLeft,
-                                    child: Text(
-                                      Formatters.percent(oneYearVal),
-                                      style: TextStyle(
-                                        color: modelColor,
-                                        fontSize: 21,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: -0.5,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: (avgVal >= 0 ? AppTheme.profitBg : AppTheme.lossBg),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: (avgVal >= 0 ? AppTheme.profit : AppTheme.loss).withValues(alpha: 0.3),
-                                ),
-                              ),
-                              child: Text(
-                                'Ort. Aylık: ${Formatters.percent(avgVal)}',
-                                style: TextStyle(
-                                  color: avgVal >= 0 ? AppTheme.profit : AppTheme.loss,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 8),
-                          child: Divider(color: AppTheme.borderSubtle, height: 1),
-                        ),
-                        ModelPeriodPerformanceRow(
-                          analysis: modelAnalysis,
-                          compact: true,
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              ] else ...[
-                // TOPLAM DEĞER & KAZANÇ
+            ),
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // ÜST KISIM: Sol tarafta Portföy İsmi, Sağ tarafta Rozetler ve Menü
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
+                    // Sol: Portföy İsmi
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Portföy Değeri',
-                            style: TextStyle(
-                              color: AppTheme.textMuted,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
+                          Text(
+                            p.name,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.textPrimary,
+                              letterSpacing: -0.3,
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          const SizedBox(height: 2),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              Formatters.currency(displayValue),
+                          if (p.description.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              p.description,
                               style: const TextStyle(
-                                color: AppTheme.textPrimary,
-                                fontSize: 21,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.5,
+                                fontSize: 12,
+                                color: AppTheme.textMuted,
                               ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                          ),
+                          ],
                         ],
                       ),
                     ),
                     const SizedBox(width: 8),
 
-                    // Toplam Kazanç
-                    Flexible(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isProfit
-                              ? AppTheme.profitBg
-                              : AppTheme.lossBg,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: profitColor.withValues(alpha: 0.3),
-                          ),
-                        ),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerRight,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                isProfit
-                                    ? Icons.arrow_outward_rounded
-                                    : Icons.arrow_downward_rounded,
-                                color: profitColor,
-                                size: 13,
+                    // Sağ Üst: Rozetler ve Menü
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (p.isModel) ...[
+                          const ModelPortfolioBadge(compact: true),
+                          const SizedBox(width: 6),
+                        ],
+                        if (p.isDebt) ...[
+                          const DebtPortfolioBadge(compact: true),
+                          const SizedBox(width: 6),
+                        ],
+                        if (!p.isVisible) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppTheme.warning.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: AppTheme.warning.withValues(alpha: 0.3),
                               ),
-                              const SizedBox(width: 3),
-                              Text(
-                                '${Formatters.currency(displayProfit)} (${Formatters.percent(displayProfitPercent)})',
-                                style: TextStyle(
-                                  color: profitColor,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.visibility_off_rounded,
+                                  size: 11,
+                                  color: AppTheme.warning,
+                                ),
+                                SizedBox(width: 3),
+                                Text(
+                                  'Gizli',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.warning,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                        ],
+                        const SizedBox(width: 2),
+                        PopupMenuButton<String>(
+                          tooltip: 'Seçenekler',
+                          padding: EdgeInsets.zero,
+                          icon: const Icon(
+                            Icons.more_vert_rounded,
+                            size: 18,
+                            color: AppTheme.textMuted,
+                          ),
+                          color: AppTheme.surfaceElevated,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: const BorderSide(color: AppTheme.border),
+                          ),
+                          onSelected: (value) {
+                            if (value == 'toggle_visibility') {
+                              widget.onToggleVisibility?.call();
+                            } else if (value == 'reorder') {
+                              widget.onReorder?.call();
+                            } else if (value == 'edit') {
+                              widget.onEdit();
+                            } else if (value == 'delete') {
+                              widget.onDelete();
+                            }
+                          },
+                          itemBuilder: (context) => [
+                            PopupMenuItem(
+                              value: 'toggle_visibility',
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    p.isVisible
+                                        ? Icons.visibility_off_outlined
+                                        : Icons.visibility_outlined,
+                                    size: 16,
+                                    color: p.isVisible
+                                        ? AppTheme.warning
+                                        : AppTheme.profit,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    p.isVisible
+                                        ? 'Cüzdandan Gizle'
+                                        : 'Cüzdanda Göster',
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const PopupMenuItem(
+                              value: 'reorder',
+                              child: Row(
+                                children: [
+                                  Icon(Icons.swap_vert_rounded, size: 16),
+                                  SizedBox(width: 8),
+                                  Text('Sıra Değiştir'),
+                                ],
+                              ),
+                            ),
+                            const PopupMenuItem(
+                              value: 'edit',
+                              child: Row(
+                                children: [
+                                  Icon(Icons.edit_outlined, size: 16),
+                                  SizedBox(width: 8),
+                                  Text('Portföyü Düzenle'),
+                                ],
+                              ),
+                            ),
+                            const PopupMenuItem(
+                              value: 'delete',
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.delete_outline,
+                                    size: 16,
+                                    color: AppTheme.loss,
+                                  ),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'Portföyü Sil',
+                                    style: TextStyle(color: AppTheme.loss),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+
+                if (p.isDebt) ...[
+                  DebtCardContent(portfolio: p),
+                ] else if (p.isModel) ...[
+                  Builder(
+                    builder: (context) {
+                      final modelAnalysis = ModelPortfolioService.analyze(p);
+                      final oneYearVal =
+                          modelAnalysis.periodReturns['1Y'] ?? 0.0;
+                      final avgVal = modelAnalysis.averageMonthlyReturn;
+                      final isModelProfit = oneYearVal >= 0;
+                      final modelColor = isModelProfit
+                          ? AppTheme.profit
+                          : AppTheme.loss;
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      '1 Yıllık Getiri (Backtest)',
+                                      style: TextStyle(
+                                        color: AppTheme.textMuted,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Text(
+                                        Formatters.percent(oneYearVal),
+                                        style: TextStyle(
+                                          color: modelColor,
+                                          fontSize: 21,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: -0.5,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: (avgVal >= 0
+                                      ? AppTheme.profitBg
+                                      : AppTheme.lossBg),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color:
+                                        (avgVal >= 0
+                                                ? AppTheme.profit
+                                                : AppTheme.loss)
+                                            .withValues(alpha: 0.3),
+                                  ),
+                                ),
+                                child: Text(
+                                  'Ort. Aylık: ${Formatters.percent(avgVal)}',
+                                  style: TextStyle(
+                                    color: avgVal >= 0
+                                        ? AppTheme.profit
+                                        : AppTheme.loss,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8),
-                  child: Divider(color: AppTheme.borderSubtle, height: 1),
-                ),
-
-                // ORTA KISIM: TARİHSEL DÖNEM PERFORMANSI
-                PeriodPerformanceRow.fromPortfolio(
-                  p,
-                  compact: true,
-                  mode: mode,
-                  periodInflation: provider.periodInflation,
-                  assetInflationRates: inflationRates,
-                ),
-              ],
-
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: Divider(color: AppTheme.borderSubtle, height: 1),
-              ),
-
-              // EN ALT KISIM: VARLIK DAĞILIMI
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 8),
+                            child: Divider(
+                              color: AppTheme.borderSubtle,
+                              height: 1,
+                            ),
+                          ),
+                          ModelPeriodPerformanceRow(
+                            analysis: modelAnalysis,
+                            compact: true,
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ] else ...[
+                  // TOPLAM DEĞER & KAZANÇ
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      const Text(
-                        'Varlık Dağılımı',
-                        style: TextStyle(
-                          color: AppTheme.textMuted,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.3,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Portföy Değeri',
+                              style: TextStyle(
+                                color: AppTheme.textMuted,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                Formatters.currency(displayValue),
+                                style: const TextStyle(
+                                  color: AppTheme.textPrimary,
+                                  fontSize: 21,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.5,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      Text(
-                        'Yönetmek için tıkla →',
-                        style: TextStyle(
-                          color: _isHovered
-                              ? AppTheme.primaryLight
-                              : AppTheme.textMuted,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
+                      const SizedBox(width: 8),
+
+                      // Toplam Kazanç
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isProfit
+                                ? AppTheme.profitBg
+                                : AppTheme.lossBg,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: profitColor.withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  isProfit
+                                      ? Icons.arrow_outward_rounded
+                                      : Icons.arrow_downward_rounded,
+                                  color: profitColor,
+                                  size: 13,
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  '${Formatters.currency(displayProfit)} (${Formatters.percent(displayProfitPercent)})',
+                                  style: TextStyle(
+                                    color: profitColor,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  CategoryDistributionBar(
-                    portfolio: p,
-                    showAmounts: false,
-                    maxItems: 4,
+
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: Divider(color: AppTheme.borderSubtle, height: 1),
+                  ),
+
+                  // ORTA KISIM: TARİHSEL DÖNEM PERFORMANSI
+                  PeriodPerformanceRow.fromPortfolio(
+                    p,
+                    compact: true,
+                    mode: mode,
+                    periodInflation: provider.periodInflation,
+                    assetInflationRates: inflationRates,
                   ),
                 ],
-              ),
-            ],
+
+                if (!p.isDebt) ...[
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: Divider(color: AppTheme.borderSubtle, height: 1),
+                  ),
+
+                  // EN ALT KISIM: VARLIK DAĞILIMI
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Varlık Dağılımı',
+                            style: TextStyle(
+                              color: AppTheme.textMuted,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.3,
+                            ),
+                          ),
+                          Text(
+                            'Yönetmek için tıkla →',
+                            style: TextStyle(
+                              color: _isHovered
+                                  ? AppTheme.primaryLight
+                                  : AppTheme.textMuted,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      CategoryDistributionBar(
+                        portfolio: p,
+                        showAmounts: false,
+                        maxItems: 4,
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }

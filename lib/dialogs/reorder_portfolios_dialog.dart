@@ -9,10 +9,7 @@ import '../utils/formatters.dart';
 class ReorderPortfoliosDialog extends StatelessWidget {
   final bool isBottomSheet;
 
-  const ReorderPortfoliosDialog({
-    super.key,
-    this.isBottomSheet = false,
-  });
+  const ReorderPortfoliosDialog({super.key, this.isBottomSheet = false});
 
   @override
   Widget build(BuildContext context) {
@@ -173,10 +170,14 @@ class ReorderPortfoliosDialog extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${portfolio.assets.length} Varlık',
-                      style: const TextStyle(
+                      portfolio.isDebt
+                          ? '${portfolio.assets.length} Borç'
+                          : '${portfolio.assets.length} Varlık',
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.textSecondary,
+                        color: portfolio.isDebt
+                            ? AppColors.danger
+                            : AppColors.textSecondary,
                       ),
                     ),
                   ],
@@ -184,11 +185,15 @@ class ReorderPortfoliosDialog extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                Formatters.currency(displayValue),
-                style: const TextStyle(
+                portfolio.isDebt
+                    ? '-${Formatters.currency(displayValue)}'
+                    : Formatters.currency(displayValue),
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
+                  color: portfolio.isDebt
+                      ? AppColors.danger
+                      : AppColors.textPrimary,
                 ),
               ),
             ],

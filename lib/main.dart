@@ -10,6 +10,7 @@ import 'features/auth_gate/widgets/auth_gate_wrapper.dart';
 import 'providers/portfolio_provider.dart';
 import 'screens/settings_screen.dart';
 import 'theme/app_theme.dart';
+import 'theme/app_colors.dart';
 import 'utils/formatters.dart';
 import 'models/portfolio.dart';
 import 'core/navigation/adaptive_navigation.dart';
@@ -24,15 +25,15 @@ void main() async {
       options: DefaultFirebaseOptions.currentPlatform,
     );
   } catch (e) {
-    debugPrint('Firebase başlatma uyarısı (Henüz yapılandırılmamış olabilir): $e');
+    debugPrint(
+      'Firebase başlatma uyarısı (Henüz yapılandırılmamış olabilir): $e',
+    );
   }
   await AuthGateService.instance.initialize();
   runApp(
     ChangeNotifierProvider(
       create: (_) => PortfolioProvider(),
-      child: const ExcludeSemantics(
-        child: PortfoyApp(),
-      ),
+      child: const ExcludeSemantics(child: PortfoyApp()),
     ),
   );
 }
@@ -47,23 +48,16 @@ class PortfoyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
       locale: const Locale('tr', 'TR'),
-      supportedLocales: const [
-        Locale('tr', 'TR'),
-        Locale('en', 'US'),
-      ],
+      supportedLocales: const [Locale('tr', 'TR'), Locale('en', 'US')],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
       builder: (context, child) {
-        return ExcludeSemantics(
-          child: child ?? const SizedBox.shrink(),
-        );
+        return ExcludeSemantics(child: child ?? const SizedBox.shrink());
       },
-      home: const AuthGateWrapper(
-        child: PortfolioHomeScreen(),
-      ),
+      home: const AuthGateWrapper(child: PortfolioHomeScreen()),
     );
   }
 }
@@ -117,37 +111,37 @@ class _PortfolioHomeScreenState extends State<PortfolioHomeScreen> {
 
     if (showFeedback) {
       ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: const [
-            Icon(
-              Icons.check_circle_rounded,
-              color: AppTheme.profit,
-              size: 20,
-            ),
-            SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Tüm varlıkların fiyat ve tarihsel verileri güncellendi.',
-                style: TextStyle(
-                  color: AppTheme.textPrimary,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
+        SnackBar(
+          content: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: const [
+              Icon(
+                Icons.check_circle_rounded,
+                color: AppTheme.profit,
+                size: 20,
+              ),
+              SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Tüm varlıkların fiyat ve tarihsel verileri güncellendi.',
+                  style: TextStyle(
+                    color: AppTheme.textPrimary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
+          backgroundColor: AppTheme.surfaceElevated,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: const BorderSide(color: AppTheme.border, width: 1),
+          ),
+          duration: const Duration(seconds: 2),
         ),
-        backgroundColor: AppTheme.surfaceElevated,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: AppTheme.border, width: 1),
-        ),
-        duration: const Duration(seconds: 2),
-      ),
-    );
+      );
     }
   }
 
@@ -155,11 +149,12 @@ class _PortfolioHomeScreenState extends State<PortfolioHomeScreen> {
     final provider = context.read<PortfolioProvider>();
     AdaptiveNavigation.openAddEditPortfolio(
       context,
-      onSave: (name, description, [isModel]) {
+      onSave: (name, description, [isModel, isDebt]) {
         provider.addPortfolio(
           name: name,
           description: description,
           isModel: isModel ?? false,
+          isDebt: isDebt ?? false,
         );
       },
     );
@@ -201,9 +196,21 @@ class _PortfolioHomeScreenState extends State<PortfolioHomeScreen> {
     final isMobile = MediaQuery.sizeOf(context).width < 720;
 
     if (isMobile) {
-      return _buildMobileView(context, provider, portfolios, isProfit, profitColor);
+      return _buildMobileView(
+        context,
+        provider,
+        portfolios,
+        isProfit,
+        profitColor,
+      );
     }
-    return _buildDesktopView(context, provider, portfolios, isProfit, profitColor);
+    return _buildDesktopView(
+      context,
+      provider,
+      portfolios,
+      isProfit,
+      profitColor,
+    );
   }
 
   Widget _buildDesktopView(
@@ -216,320 +223,380 @@ class _PortfolioHomeScreenState extends State<PortfolioHomeScreen> {
     return Scaffold(
       body: SafeArea(
         child: Column(
-        children: [
-          // ÜST BAŞLIK & İSTATİSTİK ŞERİDİ
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: MediaQuery.sizeOf(context).width < 600 ? 14 : 28, vertical: MediaQuery.sizeOf(context).width < 600 ? 12 : 16),
-            decoration: const BoxDecoration(
-              color: AppTheme.surface,
-              border: Border(bottom: BorderSide(color: AppTheme.borderSubtle)),
-            ),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final isWide = constraints.maxWidth >= 960;
-                final hasRealizedStopaj =
-                    provider.grandTotalRealizedWithholdingTax > 0;
-                final mode = provider.returnMode;
+          children: [
+            // ÜST BAŞLIK & İSTATİSTİK ŞERİDİ
+            Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: MediaQuery.sizeOf(context).width < 600 ? 14 : 28,
+                vertical: MediaQuery.sizeOf(context).width < 600 ? 12 : 16,
+              ),
+              decoration: const BoxDecoration(
+                color: AppTheme.surface,
+                border: Border(
+                  bottom: BorderSide(color: AppTheme.borderSubtle),
+                ),
+              ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final isWide = constraints.maxWidth >= 960;
+                  final hasRealizedStopaj =
+                      provider.grandTotalRealizedWithholdingTax > 0;
+                  final mode = provider.returnMode;
 
-                final isMobile = constraints.maxWidth < 700;
-                final summaryCards = [
-                  _buildHeaderSummaryCard(
-                    title: 'Portföy Değeri',
-                    badge: NetGrossBadge(mode: mode),
-                    value: Formatters.currency(provider.displayGrandTotalValue),
-                    subtitle: 'Maliyet: ${Formatters.currency(provider.grandTotalCost)}',
-                    icon: Icons.account_balance_rounded,
-                    iconColor: AppTheme.primaryLight,
-                  ),
-                  _buildHeaderSummaryCard(
-                    title: 'Toplam Kâr / Zarar',
-                    value: Formatters.currency(provider.displayGrandTotalProfit),
-                    trailingValue:
-                        '(${Formatters.percent(provider.displayGrandTotalProfitPercent)})',
-                    icon: isProfit
-                        ? Icons.trending_up_rounded
-                        : Icons.trending_down_rounded,
-                    iconColor: profitColor,
-                    valueColor: profitColor,
-                  ),
-                  _buildHeaderSummaryCard(
-                    title: 'Gerçekleşen Kâr / Zarar',
-                    value: Formatters.currency(
-                      (hasRealizedStopaj && mode != ReturnCalculationMode.brut)
-                          ? provider.grandTotalNetRealizedProfit
-                          : provider.grandTotalRealizedProfit,
+                  final isMobile = constraints.maxWidth < 700;
+                  final summaryCards = [
+                    _buildHeaderSummaryCard(
+                      title: 'Portföy Değeri',
+                      badge: NetGrossBadge(mode: mode),
+                      value: Formatters.currency(
+                        provider.displayGrandTotalValue,
+                      ),
+                      subtitle: provider.grandTotalDebt > 0
+                          ? 'Borç: -${Formatters.currency(provider.grandTotalDebt)}'
+                          : 'Maliyet: ${Formatters.currency(provider.grandTotalCost)}',
+                      icon: Icons.account_balance_rounded,
+                      iconColor: AppTheme.primaryLight,
+                      valueColor: provider.displayGrandTotalValue < 0
+                          ? AppColors.danger
+                          : AppColors.textPrimary,
+                      subtitleColor: provider.grandTotalDebt > 0
+                          ? AppColors.danger
+                          : null,
                     ),
-                    icon: provider.grandTotalNetRealizedProfit >= 0
-                        ? Icons.check_circle_outline_rounded
-                        : Icons.highlight_off_rounded,
-                    iconColor: provider.grandTotalNetRealizedProfit >= 0
-                        ? AppTheme.profit
-                        : AppTheme.loss,
-                    valueColor: provider.grandTotalNetRealizedProfit >= 0
-                        ? AppTheme.profit
-                        : AppTheme.loss,
-                  ),
-                ];
-
-                final actionButtons = SizedBox(
-                  width: 250,
-                  height: 84,
-                  child: Column(
-                    children: [
-                      Expanded(
-                        child: SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton.icon(
-                            onPressed: () => _showAddPortfolioDialog(context),
-                            icon: const Icon(Icons.add_rounded, size: 18),
-                            label: const Text(
-                              'Yeni Portföy',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            style: ElevatedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
-                            ),
-                          ),
-                        ),
+                    _buildHeaderSummaryCard(
+                      title: 'Toplam Kâr / Zarar',
+                      value: Formatters.currency(
+                        provider.displayGrandTotalProfit,
                       ),
-                      const SizedBox(height: 8),
-                      Expanded(
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: provider.isRefreshing
-                                    ? null
-                                    : () => _refreshAllData(),
-                                icon: provider.isRefreshing
-                                    ? const SizedBox(
-                                        width: 14,
-                                        height: 14,
-                                        child: CircularProgressIndicator(strokeWidth: 2),
-                                      )
-                                    : const Icon(Icons.refresh_rounded, size: 16),
-                                label: Text(
-                                  provider.isRefreshing ? '...' : 'Yenile (F5)',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                                  side: const BorderSide(color: AppTheme.borderSubtle),
-                                  foregroundColor: AppTheme.textPrimary,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Tooltip(
-                              message: 'Ayarlar',
-                              child: OutlinedButton(
-                                onPressed: () {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) => const SettingsScreen(),
-                                    ),
-                                  );
-                                },
-                                style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                                  side: const BorderSide(color: AppTheme.borderSubtle),
-                                  foregroundColor: AppTheme.textPrimary,
-                                ),
-                                child: const Icon(Icons.settings_outlined, size: 18),
-                              ),
-                            ),
-                          ],
-                        ),
+                      trailingValue:
+                          '(${Formatters.percent(provider.displayGrandTotalProfitPercent)})',
+                      icon: isProfit
+                          ? Icons.trending_up_rounded
+                          : Icons.trending_down_rounded,
+                      iconColor: profitColor,
+                      valueColor: profitColor,
+                    ),
+                    _buildHeaderSummaryCard(
+                      title: 'Gerçekleşen Kâr / Zarar',
+                      value: Formatters.currency(
+                        (hasRealizedStopaj &&
+                                mode != ReturnCalculationMode.brut)
+                            ? provider.grandTotalNetRealizedProfit
+                            : provider.grandTotalRealizedProfit,
                       ),
-                    ],
-                  ),
-                );
+                      icon: provider.grandTotalNetRealizedProfit >= 0
+                          ? Icons.check_circle_outline_rounded
+                          : Icons.highlight_off_rounded,
+                      iconColor: provider.grandTotalNetRealizedProfit >= 0
+                          ? AppTheme.profit
+                          : AppTheme.loss,
+                      valueColor: provider.grandTotalNetRealizedProfit >= 0
+                          ? AppTheme.profit
+                          : AppTheme.loss,
+                    ),
+                  ];
 
-                if (isMobile) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Mobil Üst Aksiyon Çubuğu
-                      Row(
-                        children: [
-                          Expanded(
+                  final actionButtons = SizedBox(
+                    width: 250,
+                    height: 84,
+                    child: Column(
+                      children: [
+                        Expanded(
+                          child: SizedBox(
+                            width: double.infinity,
                             child: ElevatedButton.icon(
                               onPressed: () => _showAddPortfolioDialog(context),
                               icon: const Icon(Icons.add_rounded, size: 18),
                               label: const Text(
                                 'Yeni Portföy',
-                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                               style: ElevatedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
                               ),
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          OutlinedButton(
-                            onPressed: provider.isRefreshing ? null : () => _refreshAllData(),
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.all(10),
-                              side: const BorderSide(color: AppTheme.borderSubtle),
-                              foregroundColor: AppTheme.textPrimary,
-                            ),
-                            child: provider.isRefreshing
-                                ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
-                                  )
-                                : const Icon(Icons.refresh_rounded, size: 18),
-                          ),
-                          const SizedBox(width: 8),
-                          OutlinedButton(
-                            onPressed: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const SettingsScreen(),
-                                ),
-                              );
-                            },
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.all(10),
-                              side: const BorderSide(color: AppTheme.borderSubtle),
-                              foregroundColor: AppTheme.textPrimary,
-                            ),
-                            child: const Icon(Icons.settings_outlined, size: 18),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      summaryCards[0],
-                      const SizedBox(height: 8),
-                      if (constraints.maxWidth < 500) ...[
-                        summaryCards[1],
+                        ),
                         const SizedBox(height: 8),
-                        summaryCards[2],
-                      ] else ...[
-                        Row(
-                          children: [
-                            Expanded(child: summaryCards[1]),
-                            const SizedBox(width: 10),
-                            Expanded(child: summaryCards[2]),
-                          ],
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: provider.isRefreshing
+                                      ? null
+                                      : () => _refreshAllData(),
+                                  icon: provider.isRefreshing
+                                      ? const SizedBox(
+                                          width: 14,
+                                          height: 14,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : const Icon(
+                                          Icons.refresh_rounded,
+                                          size: 16,
+                                        ),
+                                  label: Text(
+                                    provider.isRefreshing
+                                        ? '...'
+                                        : 'Yenile (F5)',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                    ),
+                                    side: const BorderSide(
+                                      color: AppTheme.borderSubtle,
+                                    ),
+                                    foregroundColor: AppTheme.textPrimary,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Tooltip(
+                                message: 'Ayarlar',
+                                child: OutlinedButton(
+                                  onPressed: () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => const SettingsScreen(),
+                                      ),
+                                    );
+                                  },
+                                  style: OutlinedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                    ),
+                                    side: const BorderSide(
+                                      color: AppTheme.borderSubtle,
+                                    ),
+                                    foregroundColor: AppTheme.textPrimary,
+                                  ),
+                                  child: const Icon(
+                                    Icons.settings_outlined,
+                                    size: 18,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ],
-                    ],
-                  );
-                } else if (isWide) {
-                  return Row(
-                    children: [
-                      Expanded(
-                        child: Row(
-                          children: [
-                            Expanded(child: summaryCards[0]),
-                            const SizedBox(width: 14),
-                            Expanded(child: summaryCards[1]),
-                            const SizedBox(width: 14),
-                            Expanded(child: summaryCards[2]),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      actionButtons,
-                    ],
-                  );
-                } else {
-                  return SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    physics: const BouncingScrollPhysics(),
-                    child: Row(
-                      children: [
-                        SizedBox(width: 250, child: summaryCards[0]),
-                        const SizedBox(width: 12),
-                        SizedBox(width: 250, child: summaryCards[1]),
-                        const SizedBox(width: 12),
-                        SizedBox(width: 250, child: summaryCards[2]),
-                        const SizedBox(width: 16),
-                        actionButtons,
                       ],
                     ),
                   );
-                }
-              },
-            ),
-          ),
 
-          // ANA PORTFÖY KARTLARI IZGARASI (GRID)
-          Expanded(
-            child: provider.isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : portfolios.isEmpty
-                    ? _buildEmptyState(context, isMobile: false)
-                    : LayoutBuilder(
-                        builder: (context, constraints) {
-                          // Ekran genişliğine göre masaüstü ızgara kolonları (1, 2 veya 3 kolon)
-                          int crossAxisCount = 1;
-                          if (constraints.maxWidth > 1200) {
-                            crossAxisCount = 3;
-                          } else if (constraints.maxWidth > 800) {
-                            crossAxisCount = 2;
-                          }
-
-                          final isMobileScreen = constraints.maxWidth < 600;
-                          return GridView.builder(
-                            padding: EdgeInsets.all(isMobileScreen ? 14 : 28),
-                            gridDelegate:
-                                SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: crossAxisCount,
-                              crossAxisSpacing: isMobileScreen ? 12 : 20,
-                              mainAxisSpacing: isMobileScreen ? 12 : 20,
-                              mainAxisExtent: isMobileScreen ? 395 : 380,
+                  if (isMobile) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Mobil Üst Aksiyon Çubuğu
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                onPressed: () =>
+                                    _showAddPortfolioDialog(context),
+                                icon: const Icon(Icons.add_rounded, size: 18),
+                                label: const Text(
+                                  'Yeni Portföy',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 10,
+                                  ),
+                                ),
+                              ),
                             ),
-                            itemCount: portfolios.length,
-                            itemBuilder: (context, index) {
-                              final portfolio = portfolios[index];
-                              return PortfolioCard(
-                                portfolio: portfolio,
-                                onTap: () {
-                                  AdaptiveNavigation.openPortfolioDetail(
-                                    context,
-                                    portfolio.id,
-                                  );
-                                },
-                                onEdit: () {
-                                  AdaptiveNavigation.openAddEditPortfolio(
-                                    context,
-                                    portfolio: portfolio,
-                                    onSave: (name, description) {
-                                      provider.updatePortfolio(
-                                        id: portfolio.id,
-                                        name: name,
-                                        description: description,
-                                      );
-                                    },
-                                  );
-                                },
-                                onDelete: () => _confirmDeletePortfolio(
+                            const SizedBox(width: 8),
+                            OutlinedButton(
+                              onPressed: provider.isRefreshing
+                                  ? null
+                                  : () => _refreshAllData(),
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.all(10),
+                                side: const BorderSide(
+                                  color: AppTheme.borderSubtle,
+                                ),
+                                foregroundColor: AppTheme.textPrimary,
+                              ),
+                              child: provider.isRefreshing
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(Icons.refresh_rounded, size: 18),
+                            ),
+                            const SizedBox(width: 8),
+                            OutlinedButton(
+                              onPressed: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const SettingsScreen(),
+                                  ),
+                                );
+                              },
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.all(10),
+                                side: const BorderSide(
+                                  color: AppTheme.borderSubtle,
+                                ),
+                                foregroundColor: AppTheme.textPrimary,
+                              ),
+                              child: const Icon(
+                                Icons.settings_outlined,
+                                size: 18,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        summaryCards[0],
+                        const SizedBox(height: 8),
+                        if (constraints.maxWidth < 500) ...[
+                          summaryCards[1],
+                          const SizedBox(height: 8),
+                          summaryCards[2],
+                        ] else ...[
+                          Row(
+                            children: [
+                              Expanded(child: summaryCards[1]),
+                              const SizedBox(width: 10),
+                              Expanded(child: summaryCards[2]),
+                            ],
+                          ),
+                        ],
+                      ],
+                    );
+                  } else if (isWide) {
+                    return Row(
+                      children: [
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Expanded(child: summaryCards[0]),
+                              const SizedBox(width: 14),
+                              Expanded(child: summaryCards[1]),
+                              const SizedBox(width: 14),
+                              Expanded(child: summaryCards[2]),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        actionButtons,
+                      ],
+                    );
+                  } else {
+                    return SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      child: Row(
+                        children: [
+                          SizedBox(width: 250, child: summaryCards[0]),
+                          const SizedBox(width: 12),
+                          SizedBox(width: 250, child: summaryCards[1]),
+                          const SizedBox(width: 12),
+                          SizedBox(width: 250, child: summaryCards[2]),
+                          const SizedBox(width: 16),
+                          actionButtons,
+                        ],
+                      ),
+                    );
+                  }
+                },
+              ),
+            ),
+
+            // ANA PORTFÖY KARTLARI IZGARASI (GRID)
+            Expanded(
+              child: provider.isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : portfolios.isEmpty
+                  ? _buildEmptyState(context, isMobile: false)
+                  : LayoutBuilder(
+                      builder: (context, constraints) {
+                        // Ekran genişliğine göre masaüstü ızgara kolonları (1, 2 veya 3 kolon)
+                        int crossAxisCount = 1;
+                        if (constraints.maxWidth > 1200) {
+                          crossAxisCount = 3;
+                        } else if (constraints.maxWidth > 800) {
+                          crossAxisCount = 2;
+                        }
+
+                        final isMobileScreen = constraints.maxWidth < 600;
+                        return GridView.builder(
+                          padding: EdgeInsets.all(isMobileScreen ? 14 : 28),
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: crossAxisCount,
+                                crossAxisSpacing: isMobileScreen ? 12 : 20,
+                                mainAxisSpacing: isMobileScreen ? 12 : 20,
+                                mainAxisExtent: isMobileScreen ? 395 : 380,
+                              ),
+                          itemCount: portfolios.length,
+                          itemBuilder: (context, index) {
+                            final portfolio = portfolios[index];
+                            return PortfolioCard(
+                              portfolio: portfolio,
+                              onTap: () {
+                                AdaptiveNavigation.openPortfolioDetail(
                                   context,
                                   portfolio.id,
-                                  portfolio.name,
-                                ),
-                                onToggleVisibility: () {
-                                  provider.togglePortfolioVisibility(portfolio.id);
-                                },
-                                onReorder: () =>
-                                    AdaptiveNavigation.openReorderPortfolios(context),
-                              );
-                            },
-                          );
-                        },
-                      ),
-          ),
-        ],
-      ),
+                                );
+                              },
+                              onEdit: () {
+                                AdaptiveNavigation.openAddEditPortfolio(
+                                  context,
+                                  portfolio: portfolio,
+                                  onSave: (name, description) {
+                                    provider.updatePortfolio(
+                                      id: portfolio.id,
+                                      name: name,
+                                      description: description,
+                                    );
+                                  },
+                                );
+                              },
+                              onDelete: () => _confirmDeletePortfolio(
+                                context,
+                                portfolio.id,
+                                portfolio.name,
+                              ),
+                              onToggleVisibility: () {
+                                provider.togglePortfolioVisibility(
+                                  portfolio.id,
+                                );
+                              },
+                              onReorder: () =>
+                                  AdaptiveNavigation.openReorderPortfolios(
+                                    context,
+                                  ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -571,11 +638,9 @@ class _PortfolioHomeScreenState extends State<PortfolioHomeScreen> {
           IconButton(
             tooltip: 'Ayarlar',
             onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const SettingsScreen(),
-                ),
-              );
+              Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
             },
             icon: const Icon(Icons.settings_outlined, size: 20),
             color: AppTheme.textSecondary,
@@ -589,73 +654,85 @@ class _PortfolioHomeScreenState extends State<PortfolioHomeScreen> {
           child: provider.isLoading
               ? const Center(child: CircularProgressIndicator())
               : portfolios.isEmpty
-                  ? _buildEmptyState(context, isMobile: true)
-                  : ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              ? _buildEmptyState(context, isMobile: true)
+              : ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  children: [
+                    _buildMobileSummaryCard(
+                      provider,
+                      isProfit,
+                      profitColor,
+                      mode,
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        _buildMobileSummaryCard(provider, isProfit, profitColor, mode),
-                        const SizedBox(height: 18),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Portföyler (${portfolios.length})',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: AppTheme.textMuted,
-                                letterSpacing: 0.3,
-                              ),
-                            ),
-                          ],
+                        Text(
+                          'Portföyler (${portfolios.length})',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.textMuted,
+                            letterSpacing: 0.3,
+                          ),
                         ),
-                        const SizedBox(height: 10),
-                        ...portfolios.map((portfolio) {
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 14),
-                            child: PortfolioCard(
-                              portfolio: portfolio,
-                              onTap: () {
-                                AdaptiveNavigation.openPortfolioDetail(
-                                  context,
-                                  portfolio.id,
-                                );
-                              },
-                              onEdit: () {
-                                AdaptiveNavigation.openAddEditPortfolio(
-                                  context,
-                                  portfolio: portfolio,
-                                  onSave: (name, description) {
-                                    provider.updatePortfolio(
-                                      id: portfolio.id,
-                                      name: name,
-                                      description: description,
-                                    );
-                                  },
-                                );
-                              },
-                              onDelete: () => _confirmDeletePortfolio(
-                                context,
-                                portfolio.id,
-                                portfolio.name,
-                              ),
-                              onToggleVisibility: () {
-                                provider.togglePortfolioVisibility(portfolio.id);
-                              },
-                              onReorder: () =>
-                                  AdaptiveNavigation.openReorderPortfolios(context),
-                            ),
-                          );
-                        }),
-                        const SizedBox(height: 80),
                       ],
                     ),
+                    const SizedBox(height: 10),
+                    ...portfolios.map((portfolio) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: PortfolioCard(
+                          portfolio: portfolio,
+                          onTap: () {
+                            AdaptiveNavigation.openPortfolioDetail(
+                              context,
+                              portfolio.id,
+                            );
+                          },
+                          onEdit: () {
+                            AdaptiveNavigation.openAddEditPortfolio(
+                              context,
+                              portfolio: portfolio,
+                              onSave: (name, description) {
+                                provider.updatePortfolio(
+                                  id: portfolio.id,
+                                  name: name,
+                                  description: description,
+                                );
+                              },
+                            );
+                          },
+                          onDelete: () => _confirmDeletePortfolio(
+                            context,
+                            portfolio.id,
+                            portfolio.name,
+                          ),
+                          onToggleVisibility: () {
+                            provider.togglePortfolioVisibility(portfolio.id);
+                          },
+                          onReorder: () =>
+                              AdaptiveNavigation.openReorderPortfolios(context),
+                        ),
+                      );
+                    }),
+                    const SizedBox(height: 80),
+                  ],
+                ),
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showAddPortfolioDialog(context),
-        icon: const Icon(Icons.add_rounded, size: 20, color: AppTheme.textPrimary),
+        icon: const Icon(
+          Icons.add_rounded,
+          size: 20,
+          color: AppTheme.textPrimary,
+        ),
         label: const Text(
           'Yeni Portföy',
           style: TextStyle(
@@ -706,14 +783,27 @@ class _PortfolioHomeScreenState extends State<PortfolioHomeScreen> {
             alignment: Alignment.centerLeft,
             child: Text(
               Formatters.currency(provider.displayGrandTotalValue),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 26,
                 fontWeight: FontWeight.w800,
-                color: AppTheme.textPrimary,
+                color: provider.displayGrandTotalValue < 0
+                    ? AppColors.danger
+                    : AppColors.textPrimary,
                 letterSpacing: -0.5,
               ),
             ),
           ),
+          if (provider.grandTotalDebt > 0) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Borç: -${Formatters.currency(provider.grandTotalDebt)}',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.danger,
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -726,7 +816,9 @@ class _PortfolioHomeScreenState extends State<PortfolioHomeScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  isProfit ? Icons.arrow_outward_rounded : Icons.arrow_downward_rounded,
+                  isProfit
+                      ? Icons.arrow_outward_rounded
+                      : Icons.arrow_downward_rounded,
                   color: profitColor,
                   size: 15,
                 ),
@@ -754,10 +846,7 @@ class _PortfolioHomeScreenState extends State<PortfolioHomeScreen> {
                   children: [
                     const Text(
                       'Maliyet',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: AppTheme.textMuted,
-                      ),
+                      style: TextStyle(fontSize: 11, color: AppTheme.textMuted),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -783,15 +872,13 @@ class _PortfolioHomeScreenState extends State<PortfolioHomeScreen> {
                   children: [
                     const Text(
                       'Gerçekleşen K/Z',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: AppTheme.textMuted,
-                      ),
+                      style: TextStyle(fontSize: 11, color: AppTheme.textMuted),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       Formatters.currency(
-                        (hasRealizedStopaj && mode != ReturnCalculationMode.brut)
+                        (hasRealizedStopaj &&
+                                mode != ReturnCalculationMode.brut)
                             ? provider.grandTotalNetRealizedProfit
                             : provider.grandTotalRealizedProfit,
                       ),
@@ -884,7 +971,8 @@ class _PortfolioHomeScreenState extends State<PortfolioHomeScreen> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      if (trailingValue != null && trailingValue.isNotEmpty) ...[
+                      if (trailingValue != null &&
+                          trailingValue.isNotEmpty) ...[
                         const SizedBox(width: 5),
                         Text(
                           trailingValue,
@@ -933,7 +1021,10 @@ class _PortfolioHomeScreenState extends State<PortfolioHomeScreen> {
             ),
             child: Center(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 32,
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,

@@ -183,3 +183,8 @@ Desktop.ini
 .svn/
 .swiftpm/
 migrate_working_dir/
+
+# ==========================================
+# Graphify Knowledge Graph (local cache/viz)
+# ==========================================
+graphify-out/

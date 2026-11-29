@@ -15,11 +15,11 @@ import '../widgets/period_performance_badge.dart';
 import '../core/navigation/adaptive_navigation.dart';
 import 'add_transaction_dialog.dart';
 import 'widgets/transaction_sort_bar.dart';
-import '../features/model_portfolio/dialogs/add_edit_model_asset_dialog.dart';
 import '../features/model_portfolio/services/model_portfolio_service.dart';
 import '../features/model_portfolio/widgets/model_monthly_history_view.dart';
 import '../features/model_portfolio/widgets/model_period_performance_row.dart';
 import '../features/model_portfolio/widgets/model_portfolio_badge.dart';
+import '../features/debt_portfolio/widgets/debt_detail_view.dart';
 
 class PortfolioDetailDialog extends StatefulWidget {
   final String portfolioId;
@@ -81,7 +81,8 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
       );
     }
     final filteredAssets = portfolio.assets.where((a) {
-      final matchesSearch = _search.isEmpty ||
+      final matchesSearch =
+          _search.isEmpty ||
           a.name.toLowerCase().contains(_search.toLowerCase()) ||
           a.symbol.toLowerCase().contains(_search.toLowerCase());
       return matchesSearch;
@@ -90,15 +91,114 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
     final inflationRates = provider.assetInflationRates;
     final displayValue = portfolio.valueForMode(mode);
     final displayProfit = portfolio.profitForMode(mode, inflationRates);
-    final displayProfitPercent =
-        portfolio.profitPercentForMode(mode, inflationRates);
+    final displayProfitPercent = portfolio.profitPercentForMode(
+      mode,
+      inflationRates,
+    );
     final showNetValues = provider.deductWithholdingTax;
     final isProfit = displayProfit >= 0;
     final profitColor = isProfit ? AppTheme.profit : AppTheme.loss;
     final size = MediaQuery.sizeOf(context);
     final isMobile = size.width < 720;
-    final dialogWidth = isMobile ? size.width * 0.96 : (size.width * 0.94).clamp(650.0, 1100.0);
-    final dialogHeight = isMobile ? size.height * 0.95 : (size.height * 0.90).clamp(520.0, 880.0);
+    final dialogWidth = isMobile
+        ? size.width * 0.96
+        : (size.width * 0.94).clamp(650.0, 1100.0);
+    final dialogHeight = isMobile
+        ? size.height * 0.95
+        : (size.height * 0.90).clamp(520.0, 880.0);
+    if (portfolio.isDebt) {
+      final content = SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        child: DebtDetailView(
+          portfolio: portfolio,
+          provider: provider,
+          isMobile: isMobile,
+        ),
+      );
+      if (widget.isFullScreen) {
+        return Scaffold(
+          backgroundColor: AppTheme.background,
+          appBar: AppBar(
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back_rounded),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+            title: Row(
+              children: [
+                Expanded(
+                  child: Text(portfolio.name, overflow: TextOverflow.ellipsis),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.danger.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(7),
+                  ),
+                  child: const Text(
+                    'Borç Takip',
+                    style: TextStyle(
+                      color: AppColors.danger,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          body: SafeArea(child: content),
+        );
+      }
+      return Dialog(
+        insetPadding: EdgeInsets.symmetric(
+          horizontal: isMobile ? 8 : 20,
+          vertical: isMobile ? 8 : 16,
+        ),
+        child: SizedBox(
+          width: dialogWidth,
+          height: dialogHeight,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 12, 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        portfolio.name,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const Text(
+                      'Borç Takip',
+                      style: TextStyle(
+                        color: AppColors.danger,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1, color: AppTheme.borderSubtle),
+              Expanded(child: content),
+            ],
+          ),
+        ),
+      );
+    }
     if (widget.isFullScreen) {
       return Scaffold(
         backgroundColor: AppTheme.background,
@@ -149,7 +249,10 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
               builder: (context, constraints) {
                 return SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
                   child: _buildDetailContent(
                     context,
                     portfolio,
@@ -175,7 +278,10 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
     }
 
     return Dialog(
-      insetPadding: EdgeInsets.symmetric(horizontal: isMobile ? 8 : 20, vertical: isMobile ? 8 : 16),
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 8 : 20,
+        vertical: isMobile ? 8 : 16,
+      ),
       child: SizedBox(
         width: dialogWidth,
         height: dialogHeight,
@@ -185,7 +291,11 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
             _buildDesktopHeader(context, portfolio, provider, isMobile),
             Expanded(
               child: Padding(
-                padding: EdgeInsets.only(left: isMobile ? 14 : 24, right: 8, bottom: isMobile ? 14 : 20),
+                padding: EdgeInsets.only(
+                  left: isMobile ? 14 : 24,
+                  right: 8,
+                  bottom: isMobile ? 14 : 20,
+                ),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     return SingleChildScrollView(
@@ -224,70 +334,75 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
     bool isMobile,
   ) {
     return Padding(
-              padding: EdgeInsets.fromLTRB(isMobile ? 14 : 24, isMobile ? 14 : 24, isMobile ? 14 : 24, 14),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Container(
-                    padding: EdgeInsets.all(isMobile ? 8 : 12),
-                    decoration: BoxDecoration(
-                      color: AppTheme.primary.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      Icons.account_balance_wallet_rounded,
-                      color: AppTheme.primaryLight,
-                      size: isMobile ? 22 : 26,
-                    ),
-                  ),
-                  SizedBox(width: isMobile ? 10 : 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                portfolio.name,
-                                style: TextStyle(
-                                  fontSize: isMobile ? 18 : 22,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppTheme.textPrimary,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            if (portfolio.isModel) ...[
-                              const SizedBox(width: 8),
-                              const ModelPortfolioBadge(compact: false),
-                            ],
-                          ],
+      padding: EdgeInsets.fromLTRB(
+        isMobile ? 14 : 24,
+        isMobile ? 14 : 24,
+        isMobile ? 14 : 24,
+        14,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            padding: EdgeInsets.all(isMobile ? 8 : 12),
+            decoration: BoxDecoration(
+              color: AppTheme.primary.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              Icons.account_balance_wallet_rounded,
+              color: AppTheme.primaryLight,
+              size: isMobile ? 22 : 26,
+            ),
+          ),
+          SizedBox(width: isMobile ? 10 : 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        portfolio.name,
+                        style: TextStyle(
+                          fontSize: isMobile ? 18 : 22,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.textPrimary,
                         ),
-                        if (portfolio.description.isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            portfolio.description,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppTheme.textMuted,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ],
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 22),
-                    onPressed: () => Navigator.of(context).pop(),
-                    color: AppTheme.textMuted,
+                    if (portfolio.isModel) ...[
+                      const SizedBox(width: 8),
+                      const ModelPortfolioBadge(compact: false),
+                    ],
+                  ],
+                ),
+                if (portfolio.description.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    portfolio.description,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppTheme.textMuted,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
-              ),
-            );
+              ],
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.close_rounded, size: 22),
+            onPressed: () => Navigator.of(context).pop(),
+            color: AppTheme.textMuted,
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildDetailContent(
@@ -320,350 +435,377 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-                      // ÖZET KARTLARI (DEÄER, KAZANÇ, TARİHSEL VERİLER)
-                      Container(
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(
-                          color: AppTheme.surfaceLight,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: AppTheme.borderSubtle),
+        // ÖZET KARTLARI (DEÄER, KAZANÇ, TARİHSEL VERİLER)
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: AppTheme.surfaceLight,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.borderSubtle),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Builder(
+                builder: (context) {
+                  final metricValueWidget = Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Portföy Değeri',
+                        style: TextStyle(
+                          color: AppTheme.textMuted,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      ),
+                      const SizedBox(height: 4),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          Formatters.currency(displayValue),
+                          style: const TextStyle(
+                            color: AppTheme.textPrimary,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Maliyet: ${Formatters.currency(portfolio.totalCost)}',
+                        style: const TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  );
+
+                  final metricProfitWidget = Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Açık Kâr / Zarar',
+                        style: TextStyle(
+                          color: AppTheme.textMuted,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
                           children: [
-                                                        Builder(
-                              builder: (context) {
-                                final metricValueWidget = Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'Portföy Değeri',
-                                      style: TextStyle(
-                                        color: AppTheme.textMuted,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      alignment: Alignment.centerLeft,
-                                      child: Text(
-                                        Formatters.currency(displayValue),
-                                        style: const TextStyle(
-                                          color: AppTheme.textPrimary,
-                                          fontSize: 22,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      'Maliyet: ${Formatters.currency(portfolio.totalCost)}',
-                                      style: const TextStyle(
-                                        color: AppTheme.textSecondary,
-                                        fontSize: 11,
-                                      ),
-                                    ),
-                                  ],
-                                );
-
-                                final metricProfitWidget = Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'Açık Kâr / Zarar',
-                                      style: TextStyle(
-                                        color: AppTheme.textMuted,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      alignment: Alignment.centerLeft,
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                                        textBaseline: TextBaseline.alphabetic,
-                                        children: [
-                                          Text(
-                                            Formatters.currency(displayProfit),
-                                            style: TextStyle(
-                                              color: profitColor,
-                                              fontSize: 20,
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Text(
-                                            '(${Formatters.percent(displayProfitPercent)})',
-                                            style: TextStyle(
-                                              color: profitColor,
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                );
-
-                                final effectiveRealized =
-                                    (portfolio.realizedWithholdingTax > 0 && showNetValues)
-                                        ? portfolio.netRealizedProfit
-                                        : portfolio.realizedProfit;
-                                final metricRealizedWidget = Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'Gerçekleşen Kâr / Zarar',
-                                      style: TextStyle(
-                                        color: AppTheme.textMuted,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      alignment: Alignment.centerLeft,
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            effectiveRealized >= 0
-                                                ? Icons.check_circle_outline_rounded
-                                                : Icons.highlight_off_rounded,
-                                            color: effectiveRealized >= 0
-                                                ? AppTheme.profit
-                                                : AppTheme.loss,
-                                            size: 18,
-                                          ),
-                                          const SizedBox(width: 4),
-                                          Text(
-                                            Formatters.currency(effectiveRealized),
-                                            style: TextStyle(
-                                              color: effectiveRealized >= 0
-                                                  ? AppTheme.profit
-                                                  : AppTheme.loss,
-                                              fontSize: 20,
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                );
-
-                                if (isMobile) {
-                                  return Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      metricValueWidget,
-                                      const Padding(
-                                        padding: EdgeInsets.symmetric(vertical: 10),
-                                        child: Divider(color: AppTheme.borderSubtle, height: 1),
-                                      ),
-                                      Row(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Expanded(child: metricProfitWidget),
-                                          Container(
-                                            width: 1,
-                                            height: 44,
-                                            color: AppTheme.borderSubtle,
-                                            margin: const EdgeInsets.symmetric(horizontal: 10),
-                                          ),
-                                          Expanded(child: metricRealizedWidget),
-                                        ],
-                                      ),
-                                    ],
-                                  );
-                                }
-
-                                return Row(
-                                  children: [
-                                    Expanded(child: metricValueWidget),
-                                    Container(
-                                      width: 1,
-                                      height: 44,
-                                      color: AppTheme.borderSubtle,
-                                      margin: const EdgeInsets.symmetric(horizontal: 16),
-                                    ),
-                                    Expanded(child: metricProfitWidget),
-                                    Container(
-                                      width: 1,
-                                      height: 44,
-                                      color: AppTheme.borderSubtle,
-                                      margin: const EdgeInsets.symmetric(horizontal: 16),
-                                    ),
-                                    Expanded(child: metricRealizedWidget),
-                                  ],
-                                );
-                              },
+                            Text(
+                              Formatters.currency(displayProfit),
+                              style: TextStyle(
+                                color: profitColor,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
-                            const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 8),
-                              child: Divider(color: AppTheme.borderSubtle, height: 1),
-                            ),
-                            // Tarihsel Dönem Performansı
-                            PeriodPerformanceRow.fromPortfolio(
-                              portfolio,
-                              compact: false,
-                              mode: provider.returnMode,
-                              periodInflation: provider.periodInflation,
-                              assetInflationRates: provider.assetInflationRates,
-                            ),
-                            const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 8),
-                              child: Divider(color: AppTheme.borderSubtle, height: 1),
-                            ),
-                            // Kategori Dağılım Çubuğu ve Yüzdeler
-                            Row(
-                              children: [
-                                const Icon(Icons.pie_chart_outline_rounded, size: 16, color: AppTheme.textSecondary),
-                                const SizedBox(width: 6),
-                                const Text(
-                                  'Varlık Dağılımı',
-                                  style: TextStyle(
-                                    color: AppTheme.textSecondary,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            CategoryDistributionBar(
-                              portfolio: portfolio,
-                              showAmounts: true,
+                            const SizedBox(width: 6),
+                            Text(
+                              '(${Formatters.percent(displayProfitPercent)})',
+                              style: TextStyle(
+                                color: profitColor,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
-                                            // SEKME SEÇİCİ VE İŞLEM BUTONLARI
-                      if (isMobile) ...[
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(3),
-                          decoration: BoxDecoration(
-                            color: AppTheme.surfaceLight,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: AppTheme.borderSubtle),
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: _buildTabButton(
-                                  index: 0,
-                                  icon: Icons.inventory_2_outlined,
-                                  label: 'Varlıklar (${portfolio.assets.length})',
-                                  compact: true,
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: _buildTabButton(
-                                  index: 1,
-                                  icon: Icons.history_rounded,
-                                  label: 'İşlem Geçmişi',
-                                  compact: true,
-                                ),
-                              ),
-                            ],
-                          ),
+                    ],
+                  );
+
+                  final effectiveRealized =
+                      (portfolio.realizedWithholdingTax > 0 && showNetValues)
+                      ? portfolio.netRealizedProfit
+                      : portfolio.realizedProfit;
+                  final metricRealizedWidget = Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Gerçekleşen Kâr / Zarar',
+                        style: TextStyle(
+                          color: AppTheme.textMuted,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
                         ),
-                        const SizedBox(height: 10),
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppTheme.profit.withValues(alpha: 0.15),
-                              foregroundColor: AppTheme.profit,
-                              side: const BorderSide(color: AppTheme.profit),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 16, vertical: 12),
-                            ),
-                            onPressed: () {
-                              AdaptiveNavigation.openAddTransaction(context, portfolio: portfolio);
-                            },
-                            icon: const Icon(Icons.swap_horiz_rounded, size: 18),
-                            label: const Text(
-                              'Alış / Satış Yap',
-                              style: TextStyle(fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                        ),
-                      ] else ...[
-                        Row(
+                      ),
+                      const SizedBox(height: 4),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.all(3),
-                              decoration: BoxDecoration(
-                                color: AppTheme.surfaceLight,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: AppTheme.borderSubtle),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  _buildTabButton(
-                                    index: 0,
-                                    icon: Icons.inventory_2_outlined,
-                                    label: 'Varlıklar (${portfolio.assets.length})',
-                                  ),
-                                  const SizedBox(width: 4),
-                                  _buildTabButton(
-                                    index: 1,
-                                    icon: Icons.history_rounded,
-                                    label: 'İşlem Geçmişi',
-                                  ),
-                                ],
-                              ),
+                            Icon(
+                              effectiveRealized >= 0
+                                  ? Icons.check_circle_outline_rounded
+                                  : Icons.highlight_off_rounded,
+                              color: effectiveRealized >= 0
+                                  ? AppTheme.profit
+                                  : AppTheme.loss,
+                              size: 18,
                             ),
-                            if (_selectedTab == 1 && portfolio.transactions.isNotEmpty) ...[
-                              const SizedBox(width: 14),
-                              TransactionSortBar(
-                                selectedCriterion: _txSortCriterion,
-                                isAscending: _txSortAscending,
-                                onCriterionChanged: (criterion) =>
-                                    setState(() => _txSortCriterion = criterion),
-                                onToggleDirection: () =>
-                                    setState(() => _txSortAscending = !_txSortAscending),
-                                isMobile: false,
-                              ),
-                            ],
-                            const Spacer(),
-                            ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppTheme.profit.withValues(alpha: 0.15),
-                                foregroundColor: AppTheme.profit,
-                                side: const BorderSide(color: AppTheme.profit),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 12),
-                              ),
-                              onPressed: () {
-                                AdaptiveNavigation.openAddTransaction(context, portfolio: portfolio);
-                              },
-                              icon: const Icon(Icons.swap_horiz_rounded, size: 18),
-                              label: const Text(
-                                'Alış / Satış',
-                                style: TextStyle(fontWeight: FontWeight.w700),
+                            const SizedBox(width: 4),
+                            Text(
+                              Formatters.currency(effectiveRealized),
+                              style: TextStyle(
+                                color: effectiveRealized >= 0
+                                    ? AppTheme.profit
+                                    : AppTheme.loss,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
                           ],
                         ),
+                      ),
+                    ],
+                  );
+
+                  if (isMobile) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        metricValueWidget,
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 10),
+                          child: Divider(
+                            color: AppTheme.borderSubtle,
+                            height: 1,
+                          ),
+                        ),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: metricProfitWidget),
+                            Container(
+                              width: 1,
+                              height: 44,
+                              color: AppTheme.borderSubtle,
+                              margin: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
+                            ),
+                            Expanded(child: metricRealizedWidget),
+                          ],
+                        ),
                       ],
-                      const SizedBox(height: 14),
-                      // SEÇİLEN SEKMENİN İÇERİĞİ
-                      _selectedTab == 0
-                          ? _buildAssetsTab(portfolio, filteredAssets, provider, isMobile, availableHeight: availableHeight)
-                          : _buildTransactionsTab(portfolio, provider, isMobile, availableHeight: availableHeight),
+                    );
+                  }
+
+                  return Row(
+                    children: [
+                      Expanded(child: metricValueWidget),
+                      Container(
+                        width: 1,
+                        height: 44,
+                        color: AppTheme.borderSubtle,
+                        margin: const EdgeInsets.symmetric(horizontal: 16),
+                      ),
+                      Expanded(child: metricProfitWidget),
+                      Container(
+                        width: 1,
+                        height: 44,
+                        color: AppTheme.borderSubtle,
+                        margin: const EdgeInsets.symmetric(horizontal: 16),
+                      ),
+                      Expanded(child: metricRealizedWidget),
+                    ],
+                  );
+                },
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Divider(color: AppTheme.borderSubtle, height: 1),
+              ),
+              // Tarihsel Dönem Performansı
+              PeriodPerformanceRow.fromPortfolio(
+                portfolio,
+                compact: false,
+                mode: provider.returnMode,
+                periodInflation: provider.periodInflation,
+                assetInflationRates: provider.assetInflationRates,
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Divider(color: AppTheme.borderSubtle, height: 1),
+              ),
+              // Kategori Dağılım Çubuğu ve Yüzdeler
+              Row(
+                children: [
+                  const Icon(
+                    Icons.pie_chart_outline_rounded,
+                    size: 16,
+                    color: AppTheme.textSecondary,
+                  ),
+                  const SizedBox(width: 6),
+                  const Text(
+                    'Varlık Dağılımı',
+                    style: TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              CategoryDistributionBar(portfolio: portfolio, showAmounts: true),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        // SEKME SEÇİCİ VE İŞLEM BUTONLARI
+        if (isMobile) ...[
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: AppTheme.surfaceLight,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppTheme.borderSubtle),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _buildTabButton(
+                    index: 0,
+                    icon: Icons.inventory_2_outlined,
+                    label: 'Varlıklar (${portfolio.assets.length})',
+                    compact: true,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: _buildTabButton(
+                    index: 1,
+                    icon: Icons.history_rounded,
+                    label: 'İşlem Geçmişi',
+                    compact: true,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.profit.withValues(alpha: 0.15),
+                foregroundColor: AppTheme.profit,
+                side: const BorderSide(color: AppTheme.profit),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+              ),
+              onPressed: () {
+                AdaptiveNavigation.openAddTransaction(
+                  context,
+                  portfolio: portfolio,
+                );
+              },
+              icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+              label: const Text(
+                'Alış / Satış Yap',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+        ] else ...[
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: AppTheme.surfaceLight,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppTheme.borderSubtle),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _buildTabButton(
+                      index: 0,
+                      icon: Icons.inventory_2_outlined,
+                      label: 'Varlıklar (${portfolio.assets.length})',
+                    ),
+                    const SizedBox(width: 4),
+                    _buildTabButton(
+                      index: 1,
+                      icon: Icons.history_rounded,
+                      label: 'İşlem Geçmişi',
+                    ),
+                  ],
+                ),
+              ),
+              if (_selectedTab == 1 && portfolio.transactions.isNotEmpty) ...[
+                const SizedBox(width: 14),
+                TransactionSortBar(
+                  selectedCriterion: _txSortCriterion,
+                  isAscending: _txSortAscending,
+                  onCriterionChanged: (criterion) =>
+                      setState(() => _txSortCriterion = criterion),
+                  onToggleDirection: () =>
+                      setState(() => _txSortAscending = !_txSortAscending),
+                  isMobile: false,
+                ),
+              ],
+              const Spacer(),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.profit.withValues(alpha: 0.15),
+                  foregroundColor: AppTheme.profit,
+                  side: const BorderSide(color: AppTheme.profit),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                ),
+                onPressed: () {
+                  AdaptiveNavigation.openAddTransaction(
+                    context,
+                    portfolio: portfolio,
+                  );
+                },
+                icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                label: const Text(
+                  'Alış / Satış',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 14),
+        // SEÇİLEN SEKMENİN İÇERİĞİ
+        _selectedTab == 0
+            ? _buildAssetsTab(
+                portfolio,
+                filteredAssets,
+                provider,
+                isMobile,
+                availableHeight: availableHeight,
+              )
+            : _buildTransactionsTab(
+                portfolio,
+                provider,
+                isMobile,
+                availableHeight: availableHeight,
+              ),
       ],
     );
   }
@@ -679,7 +821,10 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
       onTap: () => setState(() => _selectedTab = index),
       borderRadius: BorderRadius.circular(8),
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 14, vertical: 8),
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 8 : 14,
+          vertical: 8,
+        ),
         decoration: BoxDecoration(
           color: isSelected
               ? AppTheme.primary.withValues(alpha: 0.2)
@@ -694,7 +839,9 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
             Icon(
               icon,
               size: 16,
-              color: isSelected ? AppTheme.primaryLight : AppTheme.textSecondary,
+              color: isSelected
+                  ? AppTheme.primaryLight
+                  : AppTheme.textSecondary,
             ),
             const SizedBox(width: 6),
             Flexible(
@@ -702,7 +849,9 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                 label,
                 style: TextStyle(
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected ? AppTheme.primaryLight : AppTheme.textSecondary,
+                  color: isSelected
+                      ? AppTheme.primaryLight
+                      : AppTheme.textSecondary,
                   fontSize: compact ? 12 : 13,
                 ),
                 maxLines: 1,
@@ -714,9 +863,14 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
       ),
     );
   }
-  Widget _buildAssetsTab(Portfolio portfolio,
-      List<PortfolioAsset> filteredAssets, PortfolioProvider provider, bool isMobile,
-      {double availableHeight = 500}) {
+
+  Widget _buildAssetsTab(
+    Portfolio portfolio,
+    List<PortfolioAsset> filteredAssets,
+    PortfolioProvider provider,
+    bool isMobile, {
+    double availableHeight = 500,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -811,8 +965,7 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                   );
                 },
                 onDelete: () {
-                  _confirmDeleteAsset(
-                      context, provider, portfolio.id, asset);
+                  _confirmDeleteAsset(context, provider, portfolio.id, asset);
                 },
               );
             },
@@ -820,9 +973,13 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
       ],
     );
   }
+
   Widget _buildTransactionsTab(
-      Portfolio portfolio, PortfolioProvider provider, bool isMobile,
-      {double availableHeight = 500}) {
+    Portfolio portfolio,
+    PortfolioProvider provider,
+    bool isMobile, {
+    double availableHeight = 500,
+  }) {
     if (portfolio.transactions.isEmpty) {
       return Container(
         constraints: BoxConstraints(
@@ -880,420 +1037,454 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
           itemCount: sortedTransactions.length,
           itemBuilder: (context, index) {
             final tx = sortedTransactions[index];
-        final isLatestForAsset = portfolio.transactions
-                .firstWhere(
-                  (t) => t.symbol.toUpperCase() == tx.symbol.toUpperCase(),
-                )
-                .id ==
-            tx.id;
-        final isSatis = tx.type == TransactionType.satis;
-        final typeColor = isSatis ? AppTheme.loss : AppTheme.profit;
+            final isLatestForAsset =
+                portfolio.transactions
+                    .firstWhere(
+                      (t) => t.symbol.toUpperCase() == tx.symbol.toUpperCase(),
+                    )
+                    .id ==
+                tx.id;
+            final isSatis = tx.type == TransactionType.satis;
+            final typeColor = isSatis ? AppTheme.loss : AppTheme.profit;
 
-        final typeBadge = Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-            color: typeColor.withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: typeColor.withValues(alpha: 0.4),
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                isSatis ? Icons.sell_rounded : Icons.add_shopping_cart_rounded,
-                size: 13,
-                color: typeColor,
+            final typeBadge = Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: typeColor.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: typeColor.withValues(alpha: 0.4)),
               ),
-              const SizedBox(width: 4),
-              Text(
-                tx.type.label,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: typeColor,
-                ),
-              ),
-            ],
-          ),
-        );
-
-        Widget buildTxMetricCol(
-          String label,
-          String value, {
-          double? width,
-          Color? valueColor,
-          CrossAxisAlignment crossAlignment = CrossAxisAlignment.start,
-        }) {
-          final content = Column(
-            crossAxisAlignment: crossAlignment,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w500,
-                  color: AppTheme.textMuted.withValues(alpha: 0.75),
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                value,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: valueColor ?? AppTheme.textPrimary,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          );
-          if (width != null) {
-            return SizedBox(width: width, child: content);
-          }
-          return content;
-        }
-
-        Widget buildTxDivider() {
-          return Container(
-            height: 24,
-            width: 1,
-            margin: const EdgeInsets.symmetric(horizontal: 10),
-            color: AppTheme.borderSubtle.withValues(alpha: 0.6),
-          );
-        }
-
-        double? displayProfit;
-        double? displayPercent;
-        Color? profitColor;
-        final showNetValues = context.watch<PortfolioProvider>().deductWithholdingTax;
-        final hasStopaj = tx.withholdingTax > 0;
-        final displayTotalAmount = (isSatis && hasStopaj && showNetValues)
-            ? tx.netTotalAmount
-            : tx.totalAmount;
-        if (isSatis) {
-          displayProfit = (hasStopaj && showNetValues) ? tx.netRealizedProfit : tx.realizedProfit;
-          displayPercent = (hasStopaj && showNetValues) ? tx.netProfitPercent : tx.profitPercent;
-          final isProfitVal = displayProfit >= 0;
-          profitColor = isProfitVal ? AppTheme.profit : AppTheme.loss;
-        }
-
-        Widget? kzPill;
-        if (isSatis && displayProfit != null && displayPercent != null) {
-          kzPill = Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
-            decoration: BoxDecoration(
-              color: (displayProfit >= 0) ? AppTheme.profitBg : AppTheme.lossBg,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              '${Formatters.currency(displayProfit)} (${Formatters.percent(displayPercent)})',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: profitColor,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          );
-        }
-
-        if (isMobile) {
-          return Container(
-            width: double.infinity,
-            margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppTheme.surfaceLight,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppTheme.borderSubtle),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    typeBadge,
-                    const SizedBox(width: 8),
-                    if (kzPill != null) ...[
-                      Flexible(
-                        fit: FlexFit.loose,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text.rich(
-                              TextSpan(
-                                text: '${tx.symbol} ',
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppTheme.textPrimary,
-                                ),
-                                children: [
-                                  TextSpan(
-                                    text: '• ${Formatters.date(tx.date)}',
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.normal,
-                                      color: AppTheme.textMuted,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              tx.name,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: AppTheme.textSecondary,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                      Expanded(
-                        child: Center(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: kzPill,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ] else ...[
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text.rich(
-                              TextSpan(
-                                text: '${tx.symbol} ',
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppTheme.textPrimary,
-                                ),
-                                children: [
-                                  TextSpan(
-                                    text: '• ${Formatters.date(tx.date)}',
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.normal,
-                                      color: AppTheme.textMuted,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              tx.name,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: AppTheme.textSecondary,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                    const SizedBox(width: 4),
-                    SizedBox(
-                      width: 32,
-                      height: 32,
-                      child: isLatestForAsset
-                          ? IconButton(
-                              icon: const Icon(Icons.undo_rounded, size: 18),
-                              tooltip: 'Geri Al',
-                              color: AppTheme.warning,
-                              visualDensity: VisualDensity.compact,
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(),
-                              onPressed: () => _confirmUndoTransaction(context, provider, portfolio.id, tx),
-                            )
-                          : const SizedBox(),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    isSatis
+                        ? Icons.sell_rounded
+                        : Icons.add_shopping_cart_rounded,
+                    size: 13,
+                    color: typeColor,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    tx.type.label,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: typeColor,
                     ),
-                  ],
-                ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8),
-                  child: Divider(color: AppTheme.borderSubtle, height: 1),
-                ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: buildTxMetricCol(
-                        'Fiyat',
-                        '${Formatters.formatPrice(tx.price)} ₺',
-                      ),
-                    ),
-                    buildTxDivider(),
-                    Expanded(
-                      child: buildTxMetricCol(
-                        'Adet',
-                        tx.quantity.toStringAsFixed(tx.quantity.truncateToDouble() == tx.quantity ? 0 : 2),
-                      ),
-                    ),
-                    buildTxDivider(),
-                    Expanded(
-                      child: buildTxMetricCol(
-                        'Tutar',
-                        Formatters.currency(displayTotalAmount),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          );
-        }
+                  ),
+                ],
+              ),
+            );
 
-        return Container(
-          width: double.infinity,
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: AppTheme.surfaceLight,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppTheme.borderSubtle),
-          ),
-          child: Row(
-            children: [
-              typeBadge,
-              const SizedBox(width: 14),
-              Expanded(
+            Widget buildTxMetricCol(
+              String label,
+              String value, {
+              double? width,
+              Color? valueColor,
+              CrossAxisAlignment crossAlignment = CrossAxisAlignment.start,
+            }) {
+              final content = Column(
+                crossAxisAlignment: crossAlignment,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w500,
+                      color: AppTheme.textMuted.withValues(alpha: 0.75),
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    value,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: valueColor ?? AppTheme.textPrimary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              );
+              if (width != null) {
+                return SizedBox(width: width, child: content);
+              }
+              return content;
+            }
+
+            Widget buildTxDivider() {
+              return Container(
+                height: 24,
+                width: 1,
+                margin: const EdgeInsets.symmetric(horizontal: 10),
+                color: AppTheme.borderSubtle.withValues(alpha: 0.6),
+              );
+            }
+
+            double? displayProfit;
+            double? displayPercent;
+            Color? profitColor;
+            final showNetValues = context
+                .watch<PortfolioProvider>()
+                .deductWithholdingTax;
+            final hasStopaj = tx.withholdingTax > 0;
+            final displayTotalAmount = (isSatis && hasStopaj && showNetValues)
+                ? tx.netTotalAmount
+                : tx.totalAmount;
+            if (isSatis) {
+              displayProfit = (hasStopaj && showNetValues)
+                  ? tx.netRealizedProfit
+                  : tx.realizedProfit;
+              displayPercent = (hasStopaj && showNetValues)
+                  ? tx.netProfitPercent
+                  : tx.profitPercent;
+              final isProfitVal = displayProfit >= 0;
+              profitColor = isProfitVal ? AppTheme.profit : AppTheme.loss;
+            }
+
+            Widget? kzPill;
+            if (isSatis && displayProfit != null && displayPercent != null) {
+              kzPill = Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 2.5,
+                ),
+                decoration: BoxDecoration(
+                  color: (displayProfit >= 0)
+                      ? AppTheme.profitBg
+                      : AppTheme.lossBg,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  '${Formatters.currency(displayProfit)} (${Formatters.percent(displayPercent)})',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: profitColor,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              );
+            }
+
+            if (isMobile) {
+              return Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppTheme.surfaceLight,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppTheme.borderSubtle),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        Text(
-                          tx.symbol,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.textPrimary,
+                        typeBadge,
+                        const SizedBox(width: 8),
+                        if (kzPill != null) ...[
+                          Flexible(
+                            fit: FlexFit.loose,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text.rich(
+                                  TextSpan(
+                                    text: '${tx.symbol} ',
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppTheme.textPrimary,
+                                    ),
+                                    children: [
+                                      TextSpan(
+                                        text: '• ${Formatters.date(tx.date)}',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.normal,
+                                          color: AppTheme.textMuted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                Text(
+                                  tx.name,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: AppTheme.textSecondary,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            child: Center(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: kzPill,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ] else ...[
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text.rich(
+                                  TextSpan(
+                                    text: '${tx.symbol} ',
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppTheme.textPrimary,
+                                    ),
+                                    children: [
+                                      TextSpan(
+                                        text: '• ${Formatters.date(tx.date)}',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.normal,
+                                          color: AppTheme.textMuted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                Text(
+                                  tx.name,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: AppTheme.textSecondary,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                        const SizedBox(width: 4),
+                        SizedBox(
+                          width: 32,
+                          height: 32,
+                          child: isLatestForAsset
+                              ? IconButton(
+                                  icon: const Icon(
+                                    Icons.undo_rounded,
+                                    size: 18,
+                                  ),
+                                  tooltip: 'Geri Al',
+                                  color: AppTheme.warning,
+                                  visualDensity: VisualDensity.compact,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(),
+                                  onPressed: () => _confirmUndoTransaction(
+                                    context,
+                                    provider,
+                                    portfolio.id,
+                                    tx,
+                                  ),
+                                )
+                              : const SizedBox(),
+                        ),
+                      ],
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: Divider(color: AppTheme.borderSubtle, height: 1),
+                    ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: buildTxMetricCol(
+                            'Fiyat',
+                            '${Formatters.formatPrice(tx.price)} ₺',
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          '•  ${Formatters.date(tx.date)}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppTheme.textMuted,
+                        buildTxDivider(),
+                        Expanded(
+                          child: buildTxMetricCol(
+                            'Adet',
+                            tx.quantity.toStringAsFixed(
+                              tx.quantity.truncateToDouble() == tx.quantity
+                                  ? 0
+                                  : 2,
+                            ),
+                          ),
+                        ),
+                        buildTxDivider(),
+                        Expanded(
+                          child: buildTxMetricCol(
+                            'Tutar',
+                            Formatters.currency(displayTotalAmount),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      tx.name,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.textSecondary,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
                   ],
                 ),
+              );
+            }
+
+            return Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: AppTheme.surfaceLight,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.borderSubtle),
               ),
-              const SizedBox(width: 14),
-              // Sabit Sütunlar: Fiyat | Adet | Tutar
-              buildTxMetricCol(
-                'Fiyat',
-                '${Formatters.formatPrice(tx.price)} ₺',
-                width: 95,
-                crossAlignment: CrossAxisAlignment.end,
-              ),
-              buildTxDivider(),
-              buildTxMetricCol(
-                'Adet',
-                tx.quantity.toStringAsFixed(tx.quantity.truncateToDouble() == tx.quantity ? 0 : 2),
-                width: 80,
-                crossAlignment: CrossAxisAlignment.end,
-              ),
-              buildTxDivider(),
-              buildTxMetricCol(
-                'Tutar',
-                Formatters.currency(displayTotalAmount),
-                width: 105,
-                crossAlignment: CrossAxisAlignment.end,
-              ),
-              // 4. Sütun: Kâr / Zarar (Satış işlemlerinde K/Z kutucuğu, Alış işlemlerinde boşluk)
-              if (isSatis && kzPill != null) ...[
-                buildTxDivider(),
-                SizedBox(
-                  width: 130,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Kâr / Zarar',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w500,
-                          color: AppTheme.textMuted.withValues(alpha: 0.75),
+              child: Row(
+                children: [
+                  typeBadge,
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              tx.symbol,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '•  ${Formatters.date(tx.date)}',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppTheme.textMuted,
+                              ),
+                            ),
+                          ],
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 2),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerRight,
-                        child: kzPill,
-                      ),
-                    ],
+                        const SizedBox(height: 2),
+                        Text(
+                          tx.name,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.textSecondary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ] else ...[
-                // Alış işlemlerinde tire yerine sadece boşluk (sabit slot genişliği: divider (21px) + 130px = 151px)
-                const SizedBox(width: 151),
-              ],
-              const SizedBox(width: 8),
-              // Geri Al Butonu: Sabit slot (son işlem değilse boş kalacak şekilde)
-              Container(
-                width: 40,
-                alignment: Alignment.center,
-                child: isLatestForAsset
-                    ? IconButton(
-                        icon: const Icon(Icons.undo_rounded, size: 20),
-                        tooltip: 'İşlemi Geri Al',
-                        color: AppTheme.warning,
-                        visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        onPressed: () => _confirmUndoTransaction(context, provider, portfolio.id, tx),
-                      )
-                    : const SizedBox(),
+                  const SizedBox(width: 14),
+                  // Sabit Sütunlar: Fiyat | Adet | Tutar
+                  buildTxMetricCol(
+                    'Fiyat',
+                    '${Formatters.formatPrice(tx.price)} ₺',
+                    width: 95,
+                    crossAlignment: CrossAxisAlignment.end,
+                  ),
+                  buildTxDivider(),
+                  buildTxMetricCol(
+                    'Adet',
+                    tx.quantity.toStringAsFixed(
+                      tx.quantity.truncateToDouble() == tx.quantity ? 0 : 2,
+                    ),
+                    width: 80,
+                    crossAlignment: CrossAxisAlignment.end,
+                  ),
+                  buildTxDivider(),
+                  buildTxMetricCol(
+                    'Tutar',
+                    Formatters.currency(displayTotalAmount),
+                    width: 105,
+                    crossAlignment: CrossAxisAlignment.end,
+                  ),
+                  // 4. Sütun: Kâr / Zarar (Satış işlemlerinde K/Z kutucuğu, Alış işlemlerinde boşluk)
+                  if (isSatis && kzPill != null) ...[
+                    buildTxDivider(),
+                    SizedBox(
+                      width: 130,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Kâr / Zarar',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w500,
+                              color: AppTheme.textMuted.withValues(alpha: 0.75),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 2),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: kzPill,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ] else ...[
+                    // Alış işlemlerinde tire yerine sadece boşluk (sabit slot genişliği: divider (21px) + 130px = 151px)
+                    const SizedBox(width: 151),
+                  ],
+                  const SizedBox(width: 8),
+                  // Geri Al Butonu: Sabit slot (son işlem değilse boş kalacak şekilde)
+                  Container(
+                    width: 40,
+                    alignment: Alignment.center,
+                    child: isLatestForAsset
+                        ? IconButton(
+                            icon: const Icon(Icons.undo_rounded, size: 20),
+                            tooltip: 'İşlemi Geri Al',
+                            color: AppTheme.warning,
+                            visualDensity: VisualDensity.compact,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
+                            onPressed: () => _confirmUndoTransaction(
+                              context,
+                              provider,
+                              portfolio.id,
+                              tx,
+                            ),
+                          )
+                        : const SizedBox(),
+                  ),
+                ],
               ),
-            ],
-          ),
-          );
-        },
-      ),
-    ],
-  );
-}
+            );
+          },
+        ),
+      ],
+    );
+  }
+
   void _confirmUndoTransaction(
     BuildContext context,
     PortfolioProvider provider,
@@ -1304,7 +1495,8 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
     final qtyStr = transaction.quantity.toStringAsFixed(
       transaction.quantity.truncateToDouble() == transaction.quantity ? 0 : 2,
     );
-    final effectiveProfit = (provider.deductWithholdingTax && transaction.withholdingTax > 0)
+    final effectiveProfit =
+        (provider.deductWithholdingTax && transaction.withholdingTax > 0)
         ? transaction.netRealizedProfit
         : transaction.realizedProfit;
     showDialog(
@@ -1327,8 +1519,11 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
               foregroundColor: AppTheme.background,
             ),
             onPressed: () {
-              provider.deleteTransaction(portfolioId, transaction.id,
-                  reverseHoldings: true);
+              provider.deleteTransaction(
+                portfolioId,
+                transaction.id,
+                reverseHoldings: true,
+              );
               Navigator.of(ctx).pop();
             },
             child: const Text('Geri Al'),
@@ -1337,8 +1532,13 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
       ),
     );
   }
-  void _confirmDeleteAsset(BuildContext context, PortfolioProvider provider,
-      String portfolioId, PortfolioAsset asset) {
+
+  void _confirmDeleteAsset(
+    BuildContext context,
+    PortfolioProvider provider,
+    String portfolioId,
+    PortfolioAsset asset,
+  ) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -1451,7 +1651,9 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
                         child: Text(
-                          Formatters.percent(modelAnalysis.averageMonthlyReturn),
+                          Formatters.percent(
+                            modelAnalysis.averageMonthlyReturn,
+                          ),
                           style: TextStyle(
                             color: modelAnalysis.averageMonthlyReturn >= 0
                                 ? AppColors.success
@@ -1480,7 +1682,9 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                         children: [
                           Text(
                             modelAnalysis.bestMonth != null
-                                ? Formatters.percent(modelAnalysis.bestMonth!.returnPercent)
+                                ? Formatters.percent(
+                                    modelAnalysis.bestMonth!.returnPercent,
+                                  )
                                 : '-',
                             style: const TextStyle(
                               color: AppColors.success,
@@ -1488,10 +1692,15 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                               fontWeight: FontWeight.w800,
                             ),
                           ),
-                          const Text(' / ', style: TextStyle(color: AppTheme.textMuted)),
+                          const Text(
+                            ' / ',
+                            style: TextStyle(color: AppTheme.textMuted),
+                          ),
                           Text(
                             modelAnalysis.worstMonth != null
-                                ? Formatters.percent(modelAnalysis.worstMonth!.returnPercent)
+                                ? Formatters.percent(
+                                    modelAnalysis.worstMonth!.returnPercent,
+                                  )
                                 : '-',
                             style: const TextStyle(
                               color: AppColors.danger,
@@ -1529,11 +1738,16 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                           ),
                           const SizedBox(width: 6),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
                               color: allocColor.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: allocColor.withValues(alpha: 0.4)),
+                              border: Border.all(
+                                color: allocColor.withValues(alpha: 0.4),
+                              ),
                             ),
                             child: Text(
                               isFullAllocation
@@ -1558,7 +1772,10 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                         metricAvg,
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 10),
-                          child: Divider(color: AppTheme.borderSubtle, height: 1),
+                          child: Divider(
+                            color: AppTheme.borderSubtle,
+                            height: 1,
+                          ),
                         ),
                         Row(
                           children: [
@@ -1567,7 +1784,9 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                               width: 1,
                               height: 38,
                               color: AppTheme.borderSubtle,
-                              margin: const EdgeInsets.symmetric(horizontal: 10),
+                              margin: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
                             ),
                             Expanded(child: metricAlloc),
                           ],
@@ -1616,7 +1835,11 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
               // Dağılım Çubuğu
               Row(
                 children: const [
-                  Icon(Icons.pie_chart_outline_rounded, size: 16, color: AppTheme.textSecondary),
+                  Icon(
+                    Icons.pie_chart_outline_rounded,
+                    size: 16,
+                    color: AppTheme.textSecondary,
+                  ),
                   SizedBox(width: 6),
                   Text(
                     'Hedef Ağırlık Dağılımı',
@@ -1629,10 +1852,7 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                 ],
               ),
               const SizedBox(height: 8),
-              CategoryDistributionBar(
-                portfolio: portfolio,
-                showAmounts: false,
-              ),
+              CategoryDistributionBar(portfolio: portfolio, showAmounts: false),
             ],
           ),
         ),
@@ -1678,7 +1898,10 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                 backgroundColor: AppColors.cityInner.withValues(alpha: 0.15),
                 foregroundColor: AppColors.cityInner,
                 side: const BorderSide(color: AppColors.cityInner),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
               ),
               onPressed: () => _openAddModelAsset(context, portfolio, provider),
               icon: const Icon(Icons.add_rounded, size: 18),
@@ -1721,9 +1944,13 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                   backgroundColor: AppColors.cityInner.withValues(alpha: 0.15),
                   foregroundColor: AppColors.cityInner,
                   side: const BorderSide(color: AppColors.cityInner),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                 ),
-                onPressed: () => _openAddModelAsset(context, portfolio, provider),
+                onPressed: () =>
+                    _openAddModelAsset(context, portfolio, provider),
                 icon: const Icon(Icons.add_rounded, size: 18),
                 label: const Text(
                   'Varlık Ekle',
@@ -1736,8 +1963,17 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
         const SizedBox(height: 14),
 
         _selectedTab == 0
-            ? _buildModelAssetsTab(portfolio, filteredAssets, provider, isMobile, availableHeight: availableHeight)
-            : ModelMonthlyHistoryView(analysis: modelAnalysis, isMobile: isMobile),
+            ? _buildModelAssetsTab(
+                portfolio,
+                filteredAssets,
+                provider,
+                isMobile,
+                availableHeight: availableHeight,
+              )
+            : ModelMonthlyHistoryView(
+                analysis: modelAnalysis,
+                isMobile: isMobile,
+              ),
       ],
     );
   }
@@ -1771,15 +2007,13 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                 portfolio.assets.isEmpty
                     ? 'Bu model portföyde henüz varlık yok'
                     : 'Aramaya uygun varlık bulunamadı',
-                style: const TextStyle(
-                  color: AppTheme.textMuted,
-                  fontSize: 14,
-                ),
+                style: const TextStyle(color: AppTheme.textMuted, fontSize: 14),
               ),
               if (portfolio.assets.isEmpty) ...[
                 const SizedBox(height: 14),
                 ElevatedButton.icon(
-                  onPressed: () => _openAddModelAsset(context, portfolio, provider),
+                  onPressed: () =>
+                      _openAddModelAsset(context, portfolio, provider),
                   icon: const Icon(Icons.add, size: 16),
                   label: const Text('İlk Varlığı Ekle'),
                 ),
@@ -1797,7 +2031,13 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
       separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
         final asset = filteredAssets[index];
-        return _buildModelAssetTile(context, portfolio, asset, provider, isMobile);
+        return _buildModelAssetTile(
+          context,
+          portfolio,
+          asset,
+          provider,
+          isMobile,
+        );
       },
     );
   }
@@ -1812,7 +2052,9 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
     final totalPortfolioVal = portfolio.totalValue > 0
         ? portfolio.totalValue
         : portfolio.totalCost;
-    final assetVal = asset.currentValue > 0 ? asset.currentValue : asset.totalCost;
+    final assetVal = asset.currentValue > 0
+        ? asset.currentValue
+        : asset.totalCost;
     final pct = asset.targetAllocationPercent > 0
         ? asset.targetAllocationPercent
         : (totalPortfolioVal > 0 ? (assetVal / totalPortfolioVal) * 100 : 0.0);
@@ -1851,7 +2093,10 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                         ),
                         const SizedBox(width: 6),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 1.5,
+                          ),
                           decoration: BoxDecoration(
                             color: AppTheme.surfaceElevated,
                             borderRadius: BorderRadius.circular(4),
@@ -1885,7 +2130,10 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
 
               // Pay Rozeti
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.cityInner.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(8),
@@ -1909,7 +2157,8 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                 icon: const Icon(Icons.edit_outlined, size: 16),
                 color: AppTheme.textMuted,
                 tooltip: 'Düzenle',
-                onPressed: () => _openEditModelAsset(context, portfolio, asset, provider),
+                onPressed: () =>
+                    _openEditModelAsset(context, portfolio, asset, provider),
               ),
 
               // Sil
@@ -1917,7 +2166,8 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                 icon: const Icon(Icons.delete_outline_rounded, size: 16),
                 color: AppColors.danger.withValues(alpha: 0.8),
                 tooltip: 'Varlığı Sil',
-                onPressed: () => _confirmDeleteAsset(context, provider, portfolio.id, asset),
+                onPressed: () =>
+                    _confirmDeleteAsset(context, provider, portfolio.id, asset),
               ),
             ],
           ),

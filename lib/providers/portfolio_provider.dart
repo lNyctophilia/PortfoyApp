@@ -41,6 +41,7 @@ class PortfolioProvider extends ChangeNotifier {
 
   bool get isRefreshing => _isRefreshing;
   bool get showNetValues => _showNetValues;
+
   /// Net ve Reel modlarda stopaj düşülmüş gerçek tutarların gösterilmesi
   bool get deductWithholdingTax => _returnMode != ReturnCalculationMode.brut;
   ReturnCalculationMode get returnMode => _returnMode;
@@ -75,31 +76,45 @@ class PortfolioProvider extends ChangeNotifier {
       _portfolios.where((p) => p.isVisible).toList();
 
   List<Portfolio> get visibleStandardPortfolios =>
-      visiblePortfolios.where((p) => !p.isModel).toList();
+      visiblePortfolios.where((p) => p.isStandard).toList();
 
-  // Yalnızca görünür canlı portföylerin toplam değerleri
-  double get grandTotalValue =>
+  List<Portfolio> get visibleDebtPortfolios =>
+      visiblePortfolios.where((p) => p.isDebt).toList();
+
+  // Yalnızca görünür canlı portföylerin toplam varlık değeri
+  double get grandTotalAssetsValue =>
       visibleStandardPortfolios.fold(0.0, (sum, p) => sum + p.totalValue);
+
+  double get grandTotalDebt =>
+      visibleDebtPortfolios.fold(0.0, (sum, p) => sum + p.totalDebt);
+
+  double get grandTotalValue => grandTotalAssetsValue - grandTotalDebt;
 
   double get grandTotalCost =>
       visibleStandardPortfolios.fold(0.0, (sum, p) => sum + p.totalCost);
 
-  double get grandTotalProfit => grandTotalValue - grandTotalCost;
+  double get grandTotalProfit =>
+      grandTotalAssetsValue - grandTotalCost - grandTotalDebt;
 
-  double get grandTotalWithholdingTax =>
-      visibleStandardPortfolios.fold(0.0, (sum, p) => sum + p.totalWithholdingTax);
+  double get grandTotalWithholdingTax => visibleStandardPortfolios.fold(
+    0.0,
+    (sum, p) => sum + p.totalWithholdingTax,
+  );
 
-  double get grandTotalNetProfit =>
-      grandTotalProfit - grandTotalWithholdingTax;
+  double get grandTotalNetProfit => grandTotalProfit - grandTotalWithholdingTax;
 
   double get grandTotalRealizedProfit =>
       visibleStandardPortfolios.fold(0.0, (sum, p) => sum + p.realizedProfit);
 
-  double get grandTotalRealizedWithholdingTax =>
-      visibleStandardPortfolios.fold(0.0, (sum, p) => sum + p.realizedWithholdingTax);
+  double get grandTotalRealizedWithholdingTax => visibleStandardPortfolios.fold(
+    0.0,
+    (sum, p) => sum + p.realizedWithholdingTax,
+  );
 
-  double get grandTotalNetRealizedProfit =>
-      visibleStandardPortfolios.fold(0.0, (sum, p) => sum + p.netRealizedProfit);
+  double get grandTotalNetRealizedProfit => visibleStandardPortfolios.fold(
+    0.0,
+    (sum, p) => sum + p.netRealizedProfit,
+  );
 
   double get grandTotalProfitPercent =>
       grandTotalCost > 0 ? (grandTotalProfit / grandTotalCost) * 100 : 0.0;
@@ -108,18 +123,20 @@ class PortfolioProvider extends ChangeNotifier {
       grandTotalCost > 0 ? (grandTotalNetProfit / grandTotalCost) * 100 : 0.0;
 
   double get grandTotalNetValue =>
-      grandTotalValue - grandTotalWithholdingTax;
+      grandTotalAssetsValue - grandTotalWithholdingTax - grandTotalDebt;
 
   // Enflasyona göre düzeltilmiş genel toplamlar (Reel Getiri)
   double get grandTotalRealCost => visibleStandardPortfolios.fold(
-        0.0,
-        (sum, p) => sum + p.realCost(_assetInflationRates),
-      );
+    0.0,
+    (sum, p) => sum + p.realCost(_assetInflationRates),
+  );
 
-  double get grandTotalRealProfit => visibleStandardPortfolios.fold(
+  double get grandTotalRealProfit =>
+      visibleStandardPortfolios.fold(
         0.0,
         (sum, p) => sum + p.realTotalProfit(_assetInflationRates),
-      );
+      ) -
+      grandTotalDebt;
 
   double get grandTotalRealProfitPercent {
     final cost = grandTotalRealCost;
@@ -143,8 +160,9 @@ class PortfolioProvider extends ChangeNotifier {
       case ReturnCalculationMode.brut:
         return grandTotalProfit;
       case ReturnCalculationMode.net:
-      case ReturnCalculationMode.reel:
         return grandTotalNetProfit;
+      case ReturnCalculationMode.reel:
+        return grandTotalRealProfit;
     }
   }
 
@@ -164,6 +182,22 @@ class PortfolioProvider extends ChangeNotifier {
 
   int get grandTotalFundCount =>
       visiblePortfolios.fold(0, (sum, p) => sum + p.fundCount);
+
+  bool _matchesAsset(
+    Portfolio portfolio,
+    PortfolioAsset asset,
+    PortfolioTransaction transaction,
+  ) {
+    if (transaction.assetId != null && transaction.assetId == asset.id) {
+      return true;
+    }
+    if (asset.symbol.toUpperCase() != transaction.symbol.toUpperCase()) {
+      return false;
+    }
+    if (!portfolio.isDebt) return true;
+    return asset.name.trim().toLowerCase() ==
+        transaction.name.trim().toLowerCase();
+  }
 
   PortfolioProvider() {
     _initAuthListener();
@@ -260,7 +294,9 @@ class PortfolioProvider extends ChangeNotifier {
 
       if (cloudPortfolios.isNotEmpty) {
         final cloudIds = cloudPortfolios.map((p) => p.id).toSet();
-        final localOnly = _portfolios.where((p) => !cloudIds.contains(p.id)).toList();
+        final localOnly = _portfolios
+            .where((p) => !cloudIds.contains(p.id))
+            .toList();
         if (localOnly.isNotEmpty) {
           _portfolios = [...cloudPortfolios, ...localOnly];
           await _firestoreService.savePortfolios(user.uid, _portfolios);
@@ -318,26 +354,30 @@ class PortfolioProvider extends ChangeNotifier {
   void _startRealtimeSubscriptions(String uid) {
     _cancelRealtimeSubscriptions();
 
-    _portfoliosSubscription = _firestoreService.portfoliosStream(uid).listen(
-      (cloudPortfolios) {
-        _onPortfoliosSnapshot(cloudPortfolios);
-      },
-      onError: (e) {
-        debugPrint('Canlı portföy akışında hata: $e');
-        _isLiveConnected = false;
-        _syncError = 'Canlı bağlantı hatası: $e';
-        notifyListeners();
-      },
-    );
+    _portfoliosSubscription = _firestoreService
+        .portfoliosStream(uid)
+        .listen(
+          (cloudPortfolios) {
+            _onPortfoliosSnapshot(cloudPortfolios);
+          },
+          onError: (e) {
+            debugPrint('Canlı portföy akışında hata: $e');
+            _isLiveConnected = false;
+            _syncError = 'Canlı bağlantı hatası: $e';
+            notifyListeners();
+          },
+        );
 
-    _settingsSubscription = _firestoreService.settingsStream(uid).listen(
-      (cloudSettings) {
-        _onSettingsSnapshot(cloudSettings);
-      },
-      onError: (e) {
-        debugPrint('Canlı ayar akışında hata: $e');
-      },
-    );
+    _settingsSubscription = _firestoreService
+        .settingsStream(uid)
+        .listen(
+          (cloudSettings) {
+            _onSettingsSnapshot(cloudSettings);
+          },
+          onError: (e) {
+            debugPrint('Canlı ayar akışında hata: $e');
+          },
+        );
 
     _isLiveConnected = true;
     notifyListeners();
@@ -461,8 +501,9 @@ class PortfolioProvider extends ChangeNotifier {
       );
     } else {
       final netVal = settings['showNetValuesWithholdingTax'] ?? false;
-      _returnMode =
-          netVal ? ReturnCalculationMode.net : ReturnCalculationMode.brut;
+      _returnMode = netVal
+          ? ReturnCalculationMode.net
+          : ReturnCalculationMode.brut;
     }
     _showNetValues = _returnMode == ReturnCalculationMode.net;
 
@@ -488,7 +529,6 @@ class PortfolioProvider extends ChangeNotifier {
     _showNetValues = mode == ReturnCalculationMode.net;
     notifyListeners();
 
-
     await _storageService.saveSettings({
       'returnCalculationMode': _returnMode.name,
       'showNetValuesWithholdingTax': _showNetValues,
@@ -513,13 +553,16 @@ class PortfolioProvider extends ChangeNotifier {
 
     try {
       await InflationService.ensureCacheLoaded();
-      _periodInflation =
-          await InflationService.getPeriodInflationRates(forceRefresh: true);
-      _latestAnnualInflation = _periodInflation?.yearly ??
+      _periodInflation = await InflationService.getPeriodInflationRates(
+        forceRefresh: true,
+      );
+      _latestAnnualInflation =
+          _periodInflation?.yearly ??
           await InflationService.getLatestAnnualInflation();
 
       final rates = <String, double>{};
       for (final portfolio in _portfolios) {
+        if (portfolio.isDebt) continue;
         for (final asset in portfolio.assets) {
           final fifo = FifoCalculator.calculate(
             portfolio,
@@ -543,7 +586,9 @@ class PortfolioProvider extends ChangeNotifier {
   }
 
   Future<void> setShowNetValues(bool value) async {
-    await setReturnMode(value ? ReturnCalculationMode.net : ReturnCalculationMode.brut);
+    await setReturnMode(
+      value ? ReturnCalculationMode.net : ReturnCalculationMode.brut,
+    );
   } /*
 
     notifyListeners();
@@ -553,6 +598,7 @@ class PortfolioProvider extends ChangeNotifier {
   }
 
   */
+
   void _backfillMissingAssetIcons() {
     bool hasChanges = false;
     final updatedPortfolios = <Portfolio>[];
@@ -562,10 +608,15 @@ class PortfolioProvider extends ChangeNotifier {
       for (var asset in portfolio.assets) {
         // GPN veya bilinen TEFAS fonlarının yabancı hisse isimleriyle bozulmasını düzelt (Self-healing)
         if (asset.category == AssetCategory.fon) {
-          final curated = AssetCatalogService.findCurated(asset.symbol, AssetCategory.fon);
+          final curated = AssetCatalogService.findCurated(
+            asset.symbol,
+            AssetCategory.fon,
+          );
           if (curated != null && curated.category == AssetCategory.fon) {
-            final isCorrupted = asset.name.toLowerCase().contains('global payments') ||
-                (asset.symbol.toUpperCase() == 'GPN' && !asset.name.toLowerCase().contains('garanti'));
+            final isCorrupted =
+                asset.name.toLowerCase().contains('global payments') ||
+                (asset.symbol.toUpperCase() == 'GPN' &&
+                    !asset.name.toLowerCase().contains('garanti'));
             if (isCorrupted) {
               asset = asset.copyWith(
                 name: curated.name,
@@ -574,24 +625,42 @@ class PortfolioProvider extends ChangeNotifier {
               hasChanges = true;
             }
           }
-        } else if (asset.category == AssetCategory.hisse && asset.symbol.toUpperCase() == 'GPN') {
+        } else if (asset.category == AssetCategory.hisse &&
+            asset.symbol.toUpperCase() == 'GPN') {
           // Global Payments hissesinin Garanti logosu almasını düzelt
           if (asset.iconUrl == null || asset.iconUrl!.contains('garanti')) {
             asset = asset.copyWith(
-              iconUrl: 'https://s3-symbol-logo.tradingview.com/global-payments.svg',
+              iconUrl:
+                  'https://s3-symbol-logo.tradingview.com/global-payments.svg',
             );
-            MarketDataService.cacheLogo(asset.symbol, AssetCategory.hisse, asset.iconUrl!);
+            MarketDataService.cacheLogo(
+              asset.symbol,
+              AssetCategory.hisse,
+              asset.iconUrl!,
+            );
             hasChanges = true;
           }
         }
 
         // Kuveyt Türk fonlarına yanlışlıkla Albaraka logosu atanmışsa düzelt
-        final isKuveyt = asset.symbol.toUpperCase() == 'KUT' || asset.name.toLowerCase().contains('kuveyt');
-        if (isKuveyt && (asset.iconUrl == null || asset.iconUrl!.contains('albaraka') || asset.iconUrl!.contains('kuveyt-turk.svg'))) {
-          final correctedLogo = MarketDataService.resolveFundLogo(asset.symbol, asset.name);
+        final isKuveyt =
+            asset.symbol.toUpperCase() == 'KUT' ||
+            asset.name.toLowerCase().contains('kuveyt');
+        if (isKuveyt &&
+            (asset.iconUrl == null ||
+                asset.iconUrl!.contains('albaraka') ||
+                asset.iconUrl!.contains('kuveyt-turk.svg'))) {
+          final correctedLogo = MarketDataService.resolveFundLogo(
+            asset.symbol,
+            asset.name,
+          );
           if (correctedLogo != null) {
             asset = asset.copyWith(iconUrl: correctedLogo);
-            MarketDataService.cacheLogo(asset.symbol, asset.category, correctedLogo);
+            MarketDataService.cacheLogo(
+              asset.symbol,
+              asset.category,
+              correctedLogo,
+            );
             hasChanges = true;
           }
         }
@@ -599,7 +668,7 @@ class PortfolioProvider extends ChangeNotifier {
         if (asset.iconUrl == null || asset.iconUrl!.trim().isEmpty) {
           final matchingTx = portfolio.transactions.firstWhere(
             (t) =>
-                t.symbol.toUpperCase() == asset.symbol.toUpperCase() &&
+                _matchesAsset(portfolio, asset, t) &&
                 t.iconUrl != null &&
                 t.iconUrl!.trim().isNotEmpty,
             orElse: () => PortfolioTransaction(
@@ -615,13 +684,22 @@ class PortfolioProvider extends ChangeNotifier {
             ),
           );
 
-          final resolvedIcon = (matchingTx.iconUrl != null && matchingTx.iconUrl!.isNotEmpty)
+          final resolvedIcon =
+              (matchingTx.iconUrl != null && matchingTx.iconUrl!.isNotEmpty)
               ? matchingTx.iconUrl
-              : MarketDataService.getKnownAssetLogo(asset.symbol, asset.category, asset.name);
+              : MarketDataService.getKnownAssetLogo(
+                  asset.symbol,
+                  asset.category,
+                  asset.name,
+                );
 
           if (resolvedIcon != null && resolvedIcon.isNotEmpty) {
             asset = asset.copyWith(iconUrl: resolvedIcon);
-            MarketDataService.cacheLogo(asset.symbol, asset.category, resolvedIcon);
+            MarketDataService.cacheLogo(
+              asset.symbol,
+              asset.category,
+              resolvedIcon,
+            );
             hasChanges = true;
           }
         }
@@ -630,21 +708,25 @@ class PortfolioProvider extends ChangeNotifier {
         // gerçek işlemlerle (FifoCalculator) eşleştirerek bozulmaları onar
         if (!portfolio.isModel) {
           final hasTx = portfolio.transactions.any(
-            (t) => t.symbol.toUpperCase() == asset.symbol.toUpperCase(),
+            (t) => _matchesAsset(portfolio, asset, t),
           );
           if (hasTx) {
             final fifoResult = FifoCalculator.calculate(
               portfolio,
               asset.symbol,
               assetFallback: null,
+              assetId: portfolio.isDebt ? asset.id : null,
+              assetName: portfolio.isDebt ? asset.name : null,
             );
             if (fifoResult.remainingQuantity <= 0.00001) {
               hasChanges = true;
               continue; // Tümü satılmış veya silinmiş varlığı temizle
             } else {
-              final qtyDiff = (asset.quantity - fifoResult.remainingQuantity).abs();
+              final qtyDiff = (asset.quantity - fifoResult.remainingQuantity)
+                  .abs();
               final costDiff = fifoResult.averageRemainingCost > 0
-                  ? (asset.purchasePrice - fifoResult.averageRemainingCost).abs()
+                  ? (asset.purchasePrice - fifoResult.averageRemainingCost)
+                        .abs()
                   : 0.0;
               if (qtyDiff > 0.0001 || costDiff > 0.0001) {
                 final oldestActiveDate = fifoResult.activeLots.isNotEmpty
@@ -668,10 +750,15 @@ class PortfolioProvider extends ChangeNotifier {
 
       final updatedTransactions = portfolio.transactions.map((t) {
         if (t.category == AssetCategory.fon) {
-          final curated = AssetCatalogService.findCurated(t.symbol, AssetCategory.fon);
+          final curated = AssetCatalogService.findCurated(
+            t.symbol,
+            AssetCategory.fon,
+          );
           if (curated != null && curated.category == AssetCategory.fon) {
-            final isCorrupted = t.name.toLowerCase().contains('global payments') ||
-                (t.symbol.toUpperCase() == 'GPN' && !t.name.toLowerCase().contains('garanti'));
+            final isCorrupted =
+                t.name.toLowerCase().contains('global payments') ||
+                (t.symbol.toUpperCase() == 'GPN' &&
+                    !t.name.toLowerCase().contains('garanti'));
             if (isCorrupted) {
               hasChanges = true;
               t = t.copyWith(
@@ -681,29 +768,41 @@ class PortfolioProvider extends ChangeNotifier {
             }
           }
 
-          final isKuveytTx = t.symbol.toUpperCase() == 'KUT' || t.name.toLowerCase().contains('kuveyt');
-          if (isKuveytTx && (t.iconUrl == null || t.iconUrl!.contains('albaraka') || t.iconUrl!.contains('kuveyt-turk.svg'))) {
-            final correctedLogo = MarketDataService.resolveFundLogo(t.symbol, t.name);
+          final isKuveytTx =
+              t.symbol.toUpperCase() == 'KUT' ||
+              t.name.toLowerCase().contains('kuveyt');
+          if (isKuveytTx &&
+              (t.iconUrl == null ||
+                  t.iconUrl!.contains('albaraka') ||
+                  t.iconUrl!.contains('kuveyt-turk.svg'))) {
+            final correctedLogo = MarketDataService.resolveFundLogo(
+              t.symbol,
+              t.name,
+            );
             if (correctedLogo != null) {
               hasChanges = true;
               t = t.copyWith(iconUrl: correctedLogo);
             }
           }
-        } else if (t.category == AssetCategory.hisse && t.symbol.toUpperCase() == 'GPN') {
+        } else if (t.category == AssetCategory.hisse &&
+            t.symbol.toUpperCase() == 'GPN') {
           if (t.iconUrl == null || t.iconUrl!.contains('garanti')) {
             hasChanges = true;
             t = t.copyWith(
-              iconUrl: 'https://s3-symbol-logo.tradingview.com/global-payments.svg',
+              iconUrl:
+                  'https://s3-symbol-logo.tradingview.com/global-payments.svg',
             );
           }
         }
         return t;
       }).toList();
 
-      updatedPortfolios.add(portfolio.copyWith(
-        assets: updatedAssets,
-        transactions: updatedTransactions,
-      ));
+      updatedPortfolios.add(
+        portfolio.copyWith(
+          assets: updatedAssets,
+          transactions: updatedTransactions,
+        ),
+      );
     }
 
     if (hasChanges) {
@@ -724,19 +823,22 @@ class PortfolioProvider extends ChangeNotifier {
       final updatedAssets = <PortfolioAsset>[];
       for (var asset in portfolio.assets) {
         final hasTx = portfolio.transactions.any(
-          (t) => t.symbol.toUpperCase() == asset.symbol.toUpperCase(),
+          (t) => _matchesAsset(portfolio, asset, t),
         );
         if (hasTx) {
           final fifoResult = FifoCalculator.calculate(
             portfolio,
             asset.symbol,
             assetFallback: null,
+            assetId: portfolio.isDebt ? asset.id : null,
+            assetName: portfolio.isDebt ? asset.name : null,
           );
           if (fifoResult.remainingQuantity <= 0.00001) {
             hasChanges = true;
             continue;
           } else {
-            final qtyDiff = (asset.quantity - fifoResult.remainingQuantity).abs();
+            final qtyDiff = (asset.quantity - fifoResult.remainingQuantity)
+                .abs();
             final costDiff = fifoResult.averageRemainingCost > 0
                 ? (asset.purchasePrice - fifoResult.averageRemainingCost).abs()
                 : 0.0;
@@ -769,7 +871,6 @@ class PortfolioProvider extends ChangeNotifier {
     }
   }
 
-
   void setCategoryFilter(AssetCategory? category) {
     _selectedCategoryFilter = category;
     notifyListeners();
@@ -779,6 +880,7 @@ class PortfolioProvider extends ChangeNotifier {
     required String name,
     String description = '',
     bool isModel = false,
+    bool isDebt = false,
   }) async {
     final nextSortIndex = _portfolios.isEmpty
         ? 0
@@ -792,6 +894,7 @@ class PortfolioProvider extends ChangeNotifier {
       assets: [],
       sortIndex: nextSortIndex,
       isModel: isModel,
+      isDebt: isDebt,
     );
 
     // Yeni portföy listenin en altına eklenir
@@ -839,7 +942,11 @@ class PortfolioProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> reorderPortfolios(int oldIndex, int newIndex, {bool alreadyAdjusted = false}) async {
+  Future<void> reorderPortfolios(
+    int oldIndex,
+    int newIndex, {
+    bool alreadyAdjusted = false,
+  }) async {
     if (!alreadyAdjusted && oldIndex < newIndex) {
       newIndex -= 1;
     }
@@ -871,7 +978,10 @@ class PortfolioProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> updateAsset(String portfolioId, PortfolioAsset updatedAsset) async {
+  Future<void> updateAsset(
+    String portfolioId,
+    PortfolioAsset updatedAsset,
+  ) async {
     final pIndex = _portfolios.indexWhere((p) => p.id == portfolioId);
     if (pIndex != -1) {
       final assets = List<PortfolioAsset>.from(_portfolios[pIndex].assets);
@@ -909,10 +1019,15 @@ class PortfolioProvider extends ChangeNotifier {
     var tx = transaction;
     // GPN / Bilinen Fonların yabancı hisse isimleriyle bozulmasını ekleme anında onar (Self-healing)
     if (tx.category == AssetCategory.fon) {
-      final curated = AssetCatalogService.findCurated(tx.symbol, AssetCategory.fon);
+      final curated = AssetCatalogService.findCurated(
+        tx.symbol,
+        AssetCategory.fon,
+      );
       if (curated != null && curated.category == AssetCategory.fon) {
-        final isCorrupted = tx.name.toLowerCase().contains('global payments') ||
-            (tx.symbol.toUpperCase() == 'GPN' && !tx.name.toLowerCase().contains('garanti'));
+        final isCorrupted =
+            tx.name.toLowerCase().contains('global payments') ||
+            (tx.symbol.toUpperCase() == 'GPN' &&
+                !tx.name.toLowerCase().contains('garanti'));
         if (isCorrupted) {
           tx = tx.copyWith(
             name: curated.name,
@@ -921,14 +1036,23 @@ class PortfolioProvider extends ChangeNotifier {
         }
       }
 
-      final isKuveyt = tx.symbol.toUpperCase() == 'KUT' || tx.name.toLowerCase().contains('kuveyt');
-      if (isKuveyt && (tx.iconUrl == null || tx.iconUrl!.contains('albaraka') || tx.iconUrl!.contains('kuveyt-turk.svg'))) {
-        final correctedLogo = MarketDataService.resolveFundLogo(tx.symbol, tx.name);
+      final isKuveyt =
+          tx.symbol.toUpperCase() == 'KUT' ||
+          tx.name.toLowerCase().contains('kuveyt');
+      if (isKuveyt &&
+          (tx.iconUrl == null ||
+              tx.iconUrl!.contains('albaraka') ||
+              tx.iconUrl!.contains('kuveyt-turk.svg'))) {
+        final correctedLogo = MarketDataService.resolveFundLogo(
+          tx.symbol,
+          tx.name,
+        );
         if (correctedLogo != null) {
           tx = tx.copyWith(iconUrl: correctedLogo);
         }
       }
-    } else if (tx.category == AssetCategory.hisse && tx.symbol.toUpperCase() == 'GPN') {
+    } else if (tx.category == AssetCategory.hisse &&
+        tx.symbol.toUpperCase() == 'GPN') {
       if (tx.iconUrl == null || tx.iconUrl!.contains('garanti')) {
         tx = tx.copyWith(
           iconUrl: 'https://s3-symbol-logo.tradingview.com/global-payments.svg',
@@ -944,9 +1068,7 @@ class PortfolioProvider extends ChangeNotifier {
       if (tx.type == TransactionType.satis) {
         // Satış işleminde FIFO ile varlığı ve kalan maliyeti güncelle
         final aIndex = updatedAssets.indexWhere(
-          (a) =>
-              (tx.assetId != null && a.id == tx.assetId) ||
-              a.symbol.toUpperCase() == tx.symbol.toUpperCase(),
+          (a) => _matchesAsset(portfolio, a, tx),
         );
 
         if (aIndex != -1) {
@@ -959,6 +1081,8 @@ class PortfolioProvider extends ChangeNotifier {
             tempPortfolio,
             tx.symbol,
             assetFallback: null,
+            assetId: portfolio.isDebt ? target.id : null,
+            assetName: portfolio.isDebt ? target.name : null,
           );
 
           if (fifoResult.remainingQuantity <= 0.00001) {
@@ -983,7 +1107,7 @@ class PortfolioProvider extends ChangeNotifier {
       } else if (tx.type == TransactionType.alis) {
         // Alış işleminde varlık ekle veya miktar/maliyet güncelle
         final aIndex = updatedAssets.indexWhere(
-          (a) => a.symbol.toUpperCase() == tx.symbol.toUpperCase(),
+          (a) => _matchesAsset(portfolio, a, tx),
         );
 
         if (aIndex != -1) {
@@ -994,13 +1118,16 @@ class PortfolioProvider extends ChangeNotifier {
           final newAvgCost = portfolio.isModel
               ? (tx.price > 0 ? tx.price : existing.purchasePrice)
               : (newQty > 0
-                  ? ((existing.purchasePrice * existing.quantity) +
-                          (tx.price * tx.quantity)) /
-                      newQty
-                  : tx.price);
+                    ? ((existing.purchasePrice * existing.quantity) +
+                              (tx.price * tx.quantity)) /
+                          newQty
+                    : tx.price);
 
           updatedAssets[aIndex] = existing.copyWith(
-            name: (existing.name.toLowerCase().contains('global payments') && tx.symbol.toUpperCase() == 'GPN' && tx.category == AssetCategory.fon)
+            name:
+                (existing.name.toLowerCase().contains('global payments') &&
+                    tx.symbol.toUpperCase() == 'GPN' &&
+                    tx.category == AssetCategory.fon)
                 ? tx.name
                 : existing.name,
             quantity: newQty,
@@ -1008,18 +1135,31 @@ class PortfolioProvider extends ChangeNotifier {
             purchasePrice: newAvgCost,
             currentPrice: tx.currentPrice ?? existing.currentPrice,
             iconUrl: tx.iconUrl ?? existing.iconUrl,
-            dailyChangePercent: tx.dailyChangePercent ?? existing.dailyChangePercent,
-            weeklyChangePercent: tx.weeklyChangePercent ?? existing.weeklyChangePercent,
-            monthlyChangePercent: tx.monthlyChangePercent ?? existing.monthlyChangePercent,
-            threeMonthlyChangePercent: tx.threeMonthlyChangePercent ?? existing.threeMonthlyChangePercent,
-            sixMonthlyChangePercent: tx.sixMonthlyChangePercent ?? existing.sixMonthlyChangePercent,
-            yearlyChangePercent: tx.yearlyChangePercent ?? existing.yearlyChangePercent,
-            targetAllocationPercent: tx.targetAllocationPercent ?? (portfolio.isModel ? tx.quantity : existing.targetAllocationPercent),
+            dailyChangePercent:
+                tx.dailyChangePercent ?? existing.dailyChangePercent,
+            weeklyChangePercent:
+                tx.weeklyChangePercent ?? existing.weeklyChangePercent,
+            monthlyChangePercent:
+                tx.monthlyChangePercent ?? existing.monthlyChangePercent,
+            threeMonthlyChangePercent:
+                tx.threeMonthlyChangePercent ??
+                existing.threeMonthlyChangePercent,
+            sixMonthlyChangePercent:
+                tx.sixMonthlyChangePercent ?? existing.sixMonthlyChangePercent,
+            yearlyChangePercent:
+                tx.yearlyChangePercent ?? existing.yearlyChangePercent,
+            targetAllocationPercent:
+                tx.targetAllocationPercent ??
+                (portfolio.isModel
+                    ? tx.quantity
+                    : existing.targetAllocationPercent),
           );
         } else {
           updatedAssets.add(
             PortfolioAsset(
-              id: 'asset_${DateTime.now().millisecondsSinceEpoch}',
+              id:
+                  tx.assetId ??
+                  'asset_${DateTime.now().millisecondsSinceEpoch}',
               name: tx.name,
               symbol: tx.symbol.toUpperCase(),
               category: tx.category,
@@ -1027,7 +1167,9 @@ class PortfolioProvider extends ChangeNotifier {
               purchasePrice: tx.price,
               quantity: tx.quantity,
               currentPrice: tx.currentPrice ?? tx.price,
-              targetAllocationPercent: tx.targetAllocationPercent ?? (portfolio.isModel ? tx.quantity : 0.0),
+              targetAllocationPercent:
+                  tx.targetAllocationPercent ??
+                  (portfolio.isModel ? tx.quantity : 0.0),
               iconUrl: tx.iconUrl,
               dailyChangePercent: tx.dailyChangePercent ?? 0.0,
               weeklyChangePercent: tx.weeklyChangePercent ?? 0.0,
@@ -1059,22 +1201,21 @@ class PortfolioProvider extends ChangeNotifier {
     if (pIndex == -1) return;
 
     final portfolio = _portfolios[pIndex];
-    final tIndex =
-        portfolio.transactions.indexWhere((t) => t.id == transactionId);
+    final tIndex = portfolio.transactions.indexWhere(
+      (t) => t.id == transactionId,
+    );
     if (tIndex == -1) return;
 
     final transaction = portfolio.transactions[tIndex];
-    final updatedTransactions =
-        List<PortfolioTransaction>.from(portfolio.transactions)
-          ..removeAt(tIndex);
+    final updatedTransactions = List<PortfolioTransaction>.from(
+      portfolio.transactions,
+    )..removeAt(tIndex);
     List<PortfolioAsset> updatedAssets = List.from(portfolio.assets);
 
     if (reverseHoldings) {
       final cleanSymbol = transaction.symbol.toUpperCase();
       final aIndex = updatedAssets.indexWhere(
-        (a) =>
-            (transaction.assetId != null && a.id == transaction.assetId) ||
-            a.symbol.toUpperCase() == cleanSymbol,
+        (a) => _matchesAsset(portfolio, a, transaction),
       );
 
       // Her iki işlem tipinde de (Alış veya Satış geri alma) varlığın
@@ -1087,6 +1228,8 @@ class PortfolioProvider extends ChangeNotifier {
         tempPortfolio,
         cleanSymbol,
         assetFallback: null,
+        assetId: portfolio.isDebt ? transaction.assetId : null,
+        assetName: portfolio.isDebt ? transaction.name : null,
       );
 
       if (fifoResult.remainingQuantity <= 0.00001) {
@@ -1096,7 +1239,9 @@ class PortfolioProvider extends ChangeNotifier {
       } else {
         final oldestActiveDate = fifoResult.activeLots.isNotEmpty
             ? fifoResult.activeLots.first.date
-            : (transaction.type == TransactionType.satis ? transaction.date : DateTime.now());
+            : (transaction.type == TransactionType.satis
+                  ? transaction.date
+                  : DateTime.now());
 
         if (aIndex != -1) {
           updatedAssets[aIndex] = updatedAssets[aIndex].copyWith(
@@ -1109,7 +1254,8 @@ class PortfolioProvider extends ChangeNotifier {
         } else {
           updatedAssets.add(
             PortfolioAsset(
-              id: transaction.assetId ??
+              id:
+                  transaction.assetId ??
                   'asset_${DateTime.now().millisecondsSinceEpoch}',
               name: transaction.name,
               symbol: cleanSymbol,
@@ -1118,8 +1264,8 @@ class PortfolioProvider extends ChangeNotifier {
               purchasePrice: fifoResult.averageRemainingCost > 0
                   ? fifoResult.averageRemainingCost
                   : (transaction.costPrice > 0
-                      ? transaction.costPrice
-                      : transaction.price),
+                        ? transaction.costPrice
+                        : transaction.price),
               quantity: fifoResult.remainingQuantity,
               currentPrice: transaction.price,
               iconUrl: transaction.iconUrl,
@@ -1161,8 +1307,14 @@ class PortfolioProvider extends ChangeNotifier {
             purchaseDate: asset.purchaseDate,
           );
           cache[cacheKey] = info;
-          if (info != null && info.iconUrl != null && info.iconUrl!.isNotEmpty) {
-            MarketDataService.cacheLogo(asset.symbol, asset.category, info.iconUrl!);
+          if (info != null &&
+              info.iconUrl != null &&
+              info.iconUrl!.isNotEmpty) {
+            MarketDataService.cacheLogo(
+              asset.symbol,
+              asset.category,
+              info.iconUrl!,
+            );
           }
         }
       }
@@ -1171,7 +1323,8 @@ class PortfolioProvider extends ChangeNotifier {
       final updatedPortfolios = <Portfolio>[];
       for (final livePortfolio in _portfolios) {
         final updatedAssets = livePortfolio.assets.map((asset) {
-          final cacheKey = '${asset.category.name}_${asset.symbol.toUpperCase()}';
+          final cacheKey =
+              '${asset.category.name}_${asset.symbol.toUpperCase()}';
           final info = cache[cacheKey];
           if (info != null && info.currentPrice > 0) {
             return asset.copyWith(
@@ -1229,7 +1382,8 @@ class PortfolioProvider extends ChangeNotifier {
         );
 
         if (info != null && info.currentPrice > 0) {
-          marketInfoMap['${asset.category.name}_${asset.symbol.toUpperCase()}'] = info;
+          marketInfoMap['${asset.category.name}_${asset.symbol.toUpperCase()}'] =
+              info;
           if (info.iconUrl != null && info.iconUrl!.isNotEmpty) {
             MarketDataService.cacheLogo(asset.symbol, info.iconUrl!);
           }
@@ -1241,14 +1395,16 @@ class PortfolioProvider extends ChangeNotifier {
       if (currentIndex != -1) {
         final livePortfolio = _portfolios[currentIndex];
         final updatedAssets = livePortfolio.assets.map((asset) {
-          final info = marketInfoMap['${asset.category.name}_${asset.symbol.toUpperCase()}'];
+          final info =
+              marketInfoMap['${asset.category.name}_${asset.symbol.toUpperCase()}'];
           if (info != null && info.currentPrice > 0) {
             return asset.copyWith(
               name: (asset.name.isNotEmpty && asset.name != asset.symbol)
                   ? asset.name
                   : (info.name.isNotEmpty ? info.name : asset.name),
               currentPrice: info.currentPrice,
-              purchasePrice: (asset.purchasePrice == 0 && info.purchaseDatePrice != null)
+              purchasePrice:
+                  (asset.purchasePrice == 0 && info.purchaseDatePrice != null)
                   ? info.purchaseDatePrice!
                   : asset.purchasePrice,
               iconUrl: info.iconUrl ?? asset.iconUrl,
@@ -1270,7 +1426,9 @@ class PortfolioProvider extends ChangeNotifier {
           return asset;
         }).toList();
 
-        _portfolios[currentIndex] = livePortfolio.copyWith(assets: updatedAssets);
+        _portfolios[currentIndex] = livePortfolio.copyWith(
+          assets: updatedAssets,
+        );
         await _persistPortfolios();
       }
     } catch (_) {

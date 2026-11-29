@@ -48,6 +48,7 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
   AssetCategory _alisCategory = AssetCategory.fon;
   late TextEditingController _alisSymbolController;
   late TextEditingController _alisNameController;
+  late TextEditingController _debtNameController;
   late TextEditingController _alisQuantityController;
   late TextEditingController _alisAllocationController;
   late TextEditingController _alisPurchasePriceController;
@@ -92,6 +93,7 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
     // Alış Controller'ları
     _alisSymbolController = TextEditingController();
     _alisNameController = TextEditingController();
+    _debtNameController = TextEditingController();
     _alisQuantityController = TextEditingController();
     _alisAllocationController = TextEditingController();
     _alisPurchasePriceController = TextEditingController();
@@ -146,7 +148,9 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
       _alisLastSymbol = widget.initialAsset!.symbol;
       _alisHasSelectedAsset = true;
       if (widget.initialAsset!.quantity > 0) {
-        _alisQuantityController.text = _formatNumber(widget.initialAsset!.quantity);
+        _alisQuantityController.text = _formatNumber(
+          widget.initialAsset!.quantity,
+        );
       }
       final initAlloc = widget.initialAsset!.targetAllocationPercent > 0
           ? widget.initialAsset!.targetAllocationPercent
@@ -155,11 +159,29 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
         _alisAllocationController.text = _formatNumber(initAlloc);
       }
       if (widget.initialAsset!.purchasePrice > 0) {
-        _alisPurchasePriceController.text = _formatPrice(widget.initialAsset!.purchasePrice);
+        _alisPurchasePriceController.text = _formatPrice(
+          widget.initialAsset!.purchasePrice,
+        );
         _isAlisPurchasePriceManual = true;
       }
       _alisDate = widget.initialAsset!.purchaseDate;
-      _fetchAlisMarketData(widget.initialAsset!.symbol, forceHistoricalPrice: false);
+      _fetchAlisMarketData(
+        widget.initialAsset!.symbol,
+        forceHistoricalPrice: false,
+      );
+      if (widget.portfolio.isDebt &&
+          widget.initialType == TransactionType.satis) {
+        _selectedExistingAsset = widget.initialAsset;
+        _satisIconUrl = widget.initialAsset!.iconUrl;
+        _satisSymbolController.text = widget.initialAsset!.symbol;
+        _satisNameController.text = widget.initialAsset!.name;
+        _satisPriceController.text = _formatPrice(
+          widget.initialAsset!.currentPrice,
+        );
+        _satisQuantityController.text = _formatNumber(
+          widget.initialAsset!.quantity,
+        );
+      }
     }
     // Satış sekmesinde varsayılan olarak hiçbir varlık seçili gelmez,
     // adet ve fiyat boş kalır, tarih bugünün tarihi olur.
@@ -170,6 +192,7 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
     _alisDebounceTimer?.cancel();
     _alisSymbolController.dispose();
     _alisNameController.dispose();
+    _debtNameController.dispose();
     _alisQuantityController.dispose();
     _alisAllocationController.dispose();
     _alisPurchasePriceController.dispose();
@@ -236,7 +259,10 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
     setState(() {
       _isAlisTotalEditing = false;
       if (targetTotal > 0 && price > 0) {
-        final qty = _floorQuantityForCategory(targetTotal / price, _alisCategory);
+        final qty = _floorQuantityForCategory(
+          targetTotal / price,
+          _alisCategory,
+        );
         _alisQuantityController.text = _formatNumber(qty);
       }
     });
@@ -327,8 +353,9 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                     fontWeight: FontWeight.w700,
                     color: color,
                   ),
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   textInputAction: TextInputAction.done,
                   inputFormatters: [
                     TurkishNumberInputFormatter(maxDecimals: 2),
@@ -387,10 +414,13 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
       }
       if (widget.initialAsset == null &&
           _alisSymbolController.text.trim().isNotEmpty &&
-          a.symbol.toUpperCase() == _alisSymbolController.text.trim().toUpperCase()) {
+          a.symbol.toUpperCase() ==
+              _alisSymbolController.text.trim().toUpperCase()) {
         continue;
       }
-      final alloc = a.targetAllocationPercent > 0 ? a.targetAllocationPercent : a.quantity;
+      final alloc = a.targetAllocationPercent > 0
+          ? a.targetAllocationPercent
+          : a.quantity;
       total += alloc;
     }
     return total;
@@ -426,6 +456,7 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
       _alisLastSymbol = suggestion.symbol;
       _alisCategory = suggestion.category;
       _alisHasSelectedAsset = true;
+      _debtNameController.clear();
     });
     _fetchAlisMarketData(suggestion.symbol, forceHistoricalPrice: true);
   }
@@ -442,8 +473,10 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
     setState(() {});
   }
 
-  Future<void> _fetchAlisMarketData(String symbol,
-      {bool forceHistoricalPrice = false}) async {
+  Future<void> _fetchAlisMarketData(
+    String symbol, {
+    bool forceHistoricalPrice = false,
+  }) async {
     if (symbol.trim().isEmpty) return;
     setState(() {
       _isLoadingAlisMarketData = true;
@@ -469,7 +502,8 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
         final today = DateTime(now.year, now.month, now.day);
         if (_alisDate.isAfter(today)) {
           _alisDate = today;
-        } else if (_alisEarliestDate != null && _alisDate.isBefore(_alisEarliestDate!)) {
+        } else if (_alisEarliestDate != null &&
+            _alisDate.isBefore(_alisEarliestDate!)) {
           _alisDate = _alisEarliestDate!;
         }
         _alisLastSymbol = symbol.trim();
@@ -479,11 +513,12 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
         _alisCurrentPriceController.text = _formatPrice(info.currentPrice);
         _alisDailyChangeController.text = info.dailyChangePercent.toString();
         _alisWeeklyChangeController.text = info.weeklyChangePercent.toString();
-        _alisMonthlyChangeController.text = info.monthlyChangePercent.toString();
-        _alisThreeMonthlyChangeController.text =
-            info.threeMonthlyChangePercent.toString();
-        _alisSixMonthlyChangeController.text =
-            info.sixMonthlyChangePercent.toString();
+        _alisMonthlyChangeController.text = info.monthlyChangePercent
+            .toString();
+        _alisThreeMonthlyChangeController.text = info.threeMonthlyChangePercent
+            .toString();
+        _alisSixMonthlyChangeController.text = info.sixMonthlyChangePercent
+            .toString();
         _alisYearlyChangeController.text = info.yearlyChangePercent.toString();
 
         if (!_isAlisPurchasePriceManual &&
@@ -491,8 +526,9 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
             (_alisPurchasePriceController.text.isEmpty ||
                 _alisPurchasePriceController.text == '0' ||
                 forceHistoricalPrice)) {
-          _alisPurchasePriceController.text =
-              _formatPrice(info.purchaseDatePrice!);
+          _alisPurchasePriceController.text = _formatPrice(
+            info.purchaseDatePrice!,
+          );
         }
       }
     });
@@ -508,17 +544,29 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
 
-    DateTime normLastDate = DateTime(lastDate.year, lastDate.month, lastDate.day);
+    DateTime normLastDate = DateTime(
+      lastDate.year,
+      lastDate.month,
+      lastDate.day,
+    );
     if (normLastDate.isAfter(today)) {
       normLastDate = today;
     }
 
-    DateTime normFirstDate = DateTime(firstDate.year, firstDate.month, firstDate.day);
+    DateTime normFirstDate = DateTime(
+      firstDate.year,
+      firstDate.month,
+      firstDate.day,
+    );
     if (normFirstDate.isAfter(normLastDate)) {
       normFirstDate = normLastDate;
     }
 
-    DateTime selectedDate = DateTime(initialDate.year, initialDate.month, initialDate.day);
+    DateTime selectedDate = DateTime(
+      initialDate.year,
+      initialDate.month,
+      initialDate.day,
+    );
     if (selectedDate.isBefore(normFirstDate)) {
       selectedDate = normFirstDate;
     } else if (selectedDate.isAfter(normLastDate)) {
@@ -598,7 +646,8 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
 
-    if (_alisEarliestDate == null && _alisSymbolController.text.trim().isNotEmpty) {
+    if (_alisEarliestDate == null &&
+        _alisSymbolController.text.trim().isNotEmpty) {
       final info = await MarketDataService.fetchAssetData(
         category: _alisCategory,
         symbol: _alisSymbolController.text.trim(),
@@ -628,8 +677,10 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
       setState(() => _alisDate = picked);
       if (_alisSymbolController.text.trim().isNotEmpty &&
           _alisNameController.text.trim().isNotEmpty) {
-        _fetchAlisMarketData(_alisSymbolController.text.trim(),
-            forceHistoricalPrice: true);
+        _fetchAlisMarketData(
+          _alisSymbolController.text.trim(),
+          forceHistoricalPrice: true,
+        );
       }
     }
   }
@@ -665,9 +716,13 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
     // Eğer bir TEFAS fonu satılıyorsa (BYF değilse), banka ekstre/valör tarihine göre
     // emrin verildiği ve fiyatın kesinleştiği iş gününün TEFAS fiyatını baz al.
     if (category == AssetCategory.fon) {
-      final isByf = clean.endsWith('.IS') ||
+      final isByf =
+          clean.endsWith('.IS') ||
           const {'GLDTR', 'ZGOLD', 'SPY', 'QQQ', 'VOO'}.contains(clean) ||
-          (_selectedExistingAsset?.name.toLowerCase().contains('borsa yatırım fonu') ?? false) ||
+          (_selectedExistingAsset?.name.toLowerCase().contains(
+                'borsa yatırım fonu',
+              ) ??
+              false) ||
           (_selectedExistingAsset?.name.toLowerCase().contains('byf') ?? false);
       if (!isByf) {
         final satisValor = await TefasService.getFundSatisValor(clean);
@@ -697,7 +752,8 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
         final today = DateTime(now.year, now.month, now.day);
         if (_satisDate.isAfter(today)) {
           _satisDate = today;
-        } else if (_satisEarliestDate != null && _satisDate.isBefore(_satisEarliestDate!)) {
+        } else if (_satisEarliestDate != null &&
+            _satisDate.isBefore(_satisEarliestDate!)) {
           _satisDate = _satisEarliestDate!;
         }
 
@@ -778,17 +834,35 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
       final sixMonthly = _parseVal(_alisSixMonthlyChangeController.text);
       final yearly = _parseVal(_alisYearlyChangeController.text);
 
+      final debtName = _debtNameController.text.trim();
+      final transactionName =
+          widget.portfolio.isDebt &&
+              _alisSymbolController.text.trim().toUpperCase() == 'TRY' &&
+              debtName.isNotEmpty
+          ? debtName
+          : _alisNameController.text.trim();
+      final matchingDebtAsset = widget.portfolio.isDebt
+          ? widget.portfolio.assets.cast<PortfolioAsset?>().firstWhere(
+              (asset) =>
+                  asset!.symbol.toUpperCase() ==
+                      _alisSymbolController.text.trim().toUpperCase() &&
+                  asset.name.toLowerCase() == transactionName.toLowerCase(),
+              orElse: () => null,
+            )
+          : null;
       final tx = PortfolioTransaction(
         id: 'tx_${DateTime.now().millisecondsSinceEpoch}',
         portfolioId: widget.portfolio.id,
         type: TransactionType.alis,
         symbol: _alisSymbolController.text.trim().toUpperCase(),
-        name: _alisNameController.text.trim(),
+        name: transactionName,
         category: _alisCategory,
         date: _alisDate,
         quantity: qty,
         price: pPrice,
         costPrice: pPrice,
+        realizedProfit: 0,
+        assetId: matchingDebtAsset?.id,
         currentPrice: cPrice > 0 ? cPrice : pPrice,
         targetAllocationPercent: isModel ? alloc : null,
         iconUrl: _alisIconUrl,
@@ -798,6 +872,7 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
         threeMonthlyChangePercent: threeMonthly,
         sixMonthlyChangePercent: sixMonthly,
         yearlyChangePercent: yearly,
+        withholdingTaxRate: widget.portfolio.isDebt ? 0 : null,
       );
 
       // Satış veya alış fark etmeksizin otomatik portföye yansıtılır
@@ -820,15 +895,19 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
       final price = _parseVal(_satisPriceController.text);
 
       // FIFO mantığıyla en eski alımlardan başlayarak satış maliyeti ve gerçekleşen kâr hesaplanır
-      final fifoEst = FifoCalculator.estimateSaleCost(
-        widget.portfolio,
-        _selectedExistingAsset!.symbol,
-        qty,
-        assetFallback: _selectedExistingAsset,
-      );
-      final cost = fifoEst.unitCost > 0
-          ? fifoEst.unitCost
-          : _selectedExistingAsset!.purchasePrice;
+      final fifoEst = widget.portfolio.isDebt
+          ? null
+          : FifoCalculator.estimateSaleCost(
+              widget.portfolio,
+              _selectedExistingAsset!.symbol,
+              qty,
+              assetFallback: _selectedExistingAsset,
+            );
+      final cost = widget.portfolio.isDebt
+          ? price
+          : (fifoEst!.unitCost > 0
+                ? fifoEst.unitCost
+                : _selectedExistingAsset!.purchasePrice);
 
       final tx = PortfolioTransaction(
         id: 'tx_${DateTime.now().millisecondsSinceEpoch}',
@@ -841,10 +920,12 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
         quantity: qty,
         price: price,
         costPrice: cost,
-        realizedProfit: (price - cost) * qty,
+        realizedProfit: widget.portfolio.isDebt ? 0 : (price - cost) * qty,
         assetId: _selectedExistingAsset!.id,
         iconUrl: _satisIconUrl ?? _selectedExistingAsset!.iconUrl,
-        withholdingTaxRate: _selectedExistingAsset!.category == AssetCategory.fon
+        withholdingTaxRate: widget.portfolio.isDebt
+            ? 0
+            : _selectedExistingAsset!.category == AssetCategory.fon
             ? _selectedExistingAsset!.effectiveWithholdingTaxRate
             : null,
       );
@@ -860,6 +941,9 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
     final showTypeTabs = widget.allowSell && !widget.portfolio.isModel;
     final isAlis = !showTypeTabs || _selectedType == TransactionType.alis;
     final isMobile = MediaQuery.sizeOf(context).width < 600;
+    final primaryActionColor = widget.portfolio.isDebt
+        ? (isAlis ? AppColors.danger : AppColors.success)
+        : (isAlis ? AppTheme.profit : AppTheme.loss);
 
     if (widget.isFullScreen) {
       return Scaffold(
@@ -874,22 +958,24 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: (isAlis ? AppTheme.profit : AppTheme.loss)
-                      .withValues(alpha: 0.15),
+                  color: primaryActionColor.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(
-                  isAlis
-                      ? Icons.add_shopping_cart_rounded
-                      : Icons.sell_rounded,
-                  color: isAlis ? AppTheme.profit : AppTheme.loss,
+                  isAlis ? Icons.add_shopping_cart_rounded : Icons.sell_rounded,
+                  color: primaryActionColor,
                   size: 18,
                 ),
               ),
               const SizedBox(width: 10),
               Text(
-                showTypeTabs ? 'İşlem Ekle' : 'Varlık Ekle',
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                widget.portfolio.isDebt
+                    ? 'Borç İşlemi'
+                    : (showTypeTabs ? 'İşlem Ekle' : 'Varlık Ekle'),
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ],
           ),
@@ -907,7 +993,10 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
     }
 
     return Dialog(
-      insetPadding: EdgeInsets.symmetric(horizontal: isMobile ? 10 : 20, vertical: isMobile ? 10 : 16),
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 10 : 20,
+        vertical: isMobile ? 10 : 16,
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 640),
         child: Form(
@@ -933,21 +1022,23 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
 
   Widget _buildDesktopHeader(BuildContext context, bool isAlis) {
     final showTypeTabs = widget.allowSell && !widget.portfolio.isModel;
-    final title = showTypeTabs ? 'İşlem Ekle' : 'Varlık Ekle';
+    final title = widget.portfolio.isDebt
+        ? 'Borç İşlemi'
+        : (showTypeTabs ? 'İşlem Ekle' : 'Varlık Ekle');
+    final accent = widget.portfolio.isDebt
+        ? (isAlis ? AppColors.danger : AppColors.success)
+        : (isAlis ? AppTheme.profit : AppTheme.loss);
     return Row(
       children: [
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: (isAlis ? AppTheme.profit : AppTheme.loss)
-                .withValues(alpha: 0.15),
+            color: accent.withValues(alpha: 0.15),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(
-            isAlis
-                ? Icons.add_shopping_cart_rounded
-                : Icons.sell_rounded,
-            color: isAlis ? AppTheme.profit : AppTheme.loss,
+            isAlis ? Icons.add_shopping_cart_rounded : Icons.sell_rounded,
+            color: accent,
             size: 24,
           ),
         ),
@@ -963,16 +1054,25 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
           ),
         ),
         IconButton(
-          icon: const Icon(Icons.close_rounded,
-              color: AppTheme.textMuted),
+          icon: const Icon(Icons.close_rounded, color: AppTheme.textMuted),
           onPressed: () => Navigator.of(context).pop(),
         ),
       ],
     );
   }
 
-  Widget _buildFormContent(BuildContext context, bool isAlis, {required bool isMobile}) {
+  Widget _buildFormContent(
+    BuildContext context,
+    bool isAlis, {
+    required bool isMobile,
+  }) {
     final showTypeTabs = widget.allowSell && !widget.portfolio.isModel;
+    final addColor = widget.portfolio.isDebt
+        ? AppColors.danger
+        : AppTheme.profit;
+    final removeColor = widget.portfolio.isDebt
+        ? AppColors.success
+        : AppTheme.loss;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -993,18 +1093,17 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(8),
                     onTap: () {
-                      setState(
-                          () => _selectedType = TransactionType.alis);
+                      setState(() => _selectedType = TransactionType.alis);
                     },
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
                         color: isAlis
-                            ? AppTheme.profit.withValues(alpha: 0.18)
+                            ? addColor.withValues(alpha: 0.18)
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(8),
                         border: isAlis
-                            ? Border.all(color: AppTheme.profit, width: 1.2)
+                            ? Border.all(color: addColor, width: 1.2)
                             : null,
                       ),
                       child: Row(
@@ -1013,20 +1112,18 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                           Icon(
                             Icons.arrow_downward_rounded,
                             size: 16,
-                            color: isAlis
-                                ? AppTheme.profit
-                                : AppTheme.textSecondary,
+                            color: isAlis ? addColor : AppTheme.textSecondary,
                           ),
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(
-                              'Alış',
+                              widget.portfolio.isDebt ? 'Borç Ekle' : 'Alış',
                               style: TextStyle(
                                 fontWeight: isAlis
                                     ? FontWeight.w700
                                     : FontWeight.w500,
                                 color: isAlis
-                                    ? AppTheme.profit
+                                    ? addColor
                                     : AppTheme.textSecondary,
                                 fontSize: 13,
                               ),
@@ -1046,8 +1143,7 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(8),
                     onTap: () {
-                      setState(
-                          () => _selectedType = TransactionType.satis);
+                      setState(() => _selectedType = TransactionType.satis);
                       if (_selectedExistingAsset != null) {
                         _fetchSatisMarketPriceForDate(
                           symbol: _selectedExistingAsset!.symbol,
@@ -1060,11 +1156,11 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
                         color: !isAlis
-                            ? AppTheme.loss.withValues(alpha: 0.18)
+                            ? removeColor.withValues(alpha: 0.18)
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(8),
                         border: !isAlis
-                            ? Border.all(color: AppTheme.loss, width: 1.2)
+                            ? Border.all(color: removeColor, width: 1.2)
                             : null,
                       ),
                       child: Row(
@@ -1074,19 +1170,19 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                             Icons.arrow_upward_rounded,
                             size: 16,
                             color: !isAlis
-                                ? AppTheme.loss
+                                ? removeColor
                                 : AppTheme.textSecondary,
                           ),
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(
-                              'Satış',
+                              widget.portfolio.isDebt ? 'Borç Öde' : 'Satış',
                               style: TextStyle(
                                 fontWeight: !isAlis
                                     ? FontWeight.w700
                                     : FontWeight.w500,
                                 color: !isAlis
-                                    ? AppTheme.loss
+                                    ? removeColor
                                     : AppTheme.textSecondary,
                                 fontSize: 13,
                               ),
@@ -1124,27 +1220,35 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 13),
                     side: const BorderSide(color: AppTheme.borderSubtle),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                   onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('İptal', style: TextStyle(color: AppTheme.textSecondary)),
+                  child: const Text(
+                    'İptal',
+                    style: TextStyle(color: AppTheme.textSecondary),
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor:
-                        isAlis ? AppTheme.profit : AppTheme.loss,
+                    backgroundColor: isAlis ? addColor : removeColor,
                     padding: const EdgeInsets.symmetric(vertical: 13),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                   onPressed: (!isAlis && widget.portfolio.assets.isEmpty)
                       ? null
                       : _saveTransaction,
                   child: Text(
                     showTypeTabs
-                        ? (isAlis ? 'Alışı Kaydet' : 'Satışı Kaydet')
+                        ? (widget.portfolio.isDebt
+                              ? (isAlis ? 'Borcu Kaydet' : 'Ödemeyi Kaydet')
+                              : (isAlis ? 'Alışı Kaydet' : 'Satışı Kaydet'))
                         : 'Varlığı Ekle',
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
@@ -1163,17 +1267,20 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
               const SizedBox(width: 12),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor:
-                      isAlis ? AppTheme.profit : AppTheme.loss,
+                  backgroundColor: isAlis ? addColor : removeColor,
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 24, vertical: 14),
+                    horizontal: 24,
+                    vertical: 14,
+                  ),
                 ),
                 onPressed: (!isAlis && widget.portfolio.assets.isEmpty)
                     ? null
                     : _saveTransaction,
                 child: Text(
                   showTypeTabs
-                      ? (isAlis ? 'Alışı Kaydet' : 'Satışı Kaydet')
+                      ? (widget.portfolio.isDebt
+                            ? (isAlis ? 'Borcu Kaydet' : 'Ödemeyi Kaydet')
+                            : (isAlis ? 'Alışı Kaydet' : 'Satışı Kaydet'))
                       : 'Varlığı Ekle',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
@@ -1208,8 +1315,12 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
               padding: const EdgeInsets.only(right: 10),
               child: AssetLogo(
                 iconUrl: _alisIconUrl,
-                symbol: _alisHasSelectedAsset ? _alisSymbolController.text.trim() : '',
-                name: _alisHasSelectedAsset ? _alisNameController.text.trim() : null,
+                symbol: _alisHasSelectedAsset
+                    ? _alisSymbolController.text.trim()
+                    : '',
+                name: _alisHasSelectedAsset
+                    ? _alisNameController.text.trim()
+                    : null,
                 category: _alisCategory,
                 size: 48,
                 iconSize: 24,
@@ -1224,14 +1335,31 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                 hintText: 'Varlık ara...',
                 onChanged: _onAlisSymbolChanged,
                 onSelected: _onAlisSuggestionSelected,
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Varlık seçin veya sembol girin' : null,
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? 'Varlık seçin veya sembol girin'
+                    : null,
+                existingQuantities: widget.portfolio.isDebt
+                    ? _existingDebtQuantities
+                    : null,
               ),
             ),
           ],
         ),
 
         const SizedBox(height: 14),
+
+        if (widget.portfolio.isDebt &&
+            _alisSymbolController.text.trim().toUpperCase() == 'TRY') ...[
+          TextFormField(
+            controller: _debtNameController,
+            decoration: const InputDecoration(
+              labelText: 'Borç Adı (Opsiyonel)',
+              hintText: 'Örn: Kredi Kartı',
+              prefixIcon: Icon(Icons.edit_note_rounded),
+            ),
+          ),
+          const SizedBox(height: 14),
+        ],
 
         // Alış Tarihi & Adet
         Row(
@@ -1277,11 +1405,10 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
             Expanded(
               child: TextFormField(
                 controller: _alisQuantityController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [
-                  TurkishNumberInputFormatter(maxDecimals: 6),
-                ],
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                inputFormatters: [TurkishNumberInputFormatter(maxDecimals: 6)],
                 decoration: const InputDecoration(
                   labelText: 'Adet',
                   hintText: '0',
@@ -1300,18 +1427,17 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
         // Alış Fiyatı
         TextFormField(
           controller: _alisPurchasePriceController,
-          keyboardType:
-              const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [
-            TurkishNumberInputFormatter(maxDecimals: 7),
-          ],
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [TurkishNumberInputFormatter(maxDecimals: 7)],
           onChanged: (val) {
             setState(() {
               _isAlisPurchasePriceManual = val.trim().isNotEmpty;
             });
           },
-          decoration: const InputDecoration(
-            labelText: 'Alış Fiyatı',
+          decoration: InputDecoration(
+            labelText: widget.portfolio.isDebt
+                ? 'İşlem Tarihindeki Fiyat'
+                : 'Alış Fiyatı',
             hintText: '0,00',
             prefixIcon: Icon(Icons.currency_lira_rounded),
           ),
@@ -1327,7 +1453,7 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
         _buildEditableTotalCard(
           tapKey: const Key('alis_total_card'),
           inputKey: const Key('alis_total_input'),
-          color: AppTheme.profit,
+          color: widget.portfolio.isDebt ? AppColors.danger : AppTheme.profit,
           currentTotal: totalCost,
           hasData: hasData,
           isEditing: _isAlisTotalEditing,
@@ -1344,7 +1470,10 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
               _isAlisTotalEditing = true;
               _alisTotalController.value = TextEditingValue(
                 text: prefill,
-                selection: TextSelection(baseOffset: 0, extentOffset: prefill.length),
+                selection: TextSelection(
+                  baseOffset: 0,
+                  extentOffset: prefill.length,
+                ),
               );
             });
           },
@@ -1352,6 +1481,16 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
         ),
       ],
     );
+  }
+
+  Map<String, double> get _existingDebtQuantities {
+    final quantities = <String, double>{};
+    for (final asset in widget.portfolio.assets) {
+      final symbol = asset.symbol.toUpperCase();
+      quantities[symbol] = (quantities[symbol] ?? 0) + asset.quantity;
+      quantities['$symbol|${asset.name.toLowerCase()}'] = asset.quantity;
+    }
+    return quantities;
   }
 
   // ==========================================
@@ -1372,8 +1511,12 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
               padding: const EdgeInsets.only(right: 10),
               child: AssetLogo(
                 iconUrl: _alisIconUrl,
-                symbol: _alisHasSelectedAsset ? _alisSymbolController.text.trim() : '',
-                name: _alisHasSelectedAsset ? _alisNameController.text.trim() : null,
+                symbol: _alisHasSelectedAsset
+                    ? _alisSymbolController.text.trim()
+                    : '',
+                name: _alisHasSelectedAsset
+                    ? _alisNameController.text.trim()
+                    : null,
                 category: _alisCategory,
                 size: 48,
                 iconSize: 24,
@@ -1388,8 +1531,9 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                 hintText: 'Varlık ara...',
                 onChanged: _onAlisSymbolChanged,
                 onSelected: _onAlisSuggestionSelected,
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Varlık seçin veya sembol girin' : null,
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? 'Varlık seçin veya sembol girin'
+                    : null,
               ),
             ),
           ],
@@ -1457,17 +1601,20 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
             Expanded(
               child: TextFormField(
                 controller: _alisAllocationController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [
-                  TurkishNumberInputFormatter(maxDecimals: 2),
-                ],
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                inputFormatters: [TurkishNumberInputFormatter(maxDecimals: 2)],
                 decoration: InputDecoration(
                   labelText: 'Yüzdelik Pay (%)',
                   hintText: 'Örn: 25',
                   prefixIcon: const Icon(Icons.percent_rounded, size: 20),
-                  helperText: 'Kalan Pay: %${_formatNumber(_remainingAllocation)}',
-                  helperStyle: const TextStyle(fontSize: 11, color: AppTheme.textMuted),
+                  helperText:
+                      'Kalan Pay: %${_formatNumber(_remainingAllocation)}',
+                  helperStyle: const TextStyle(
+                    fontSize: 11,
+                    color: AppTheme.textMuted,
+                  ),
                 ),
                 validator: (v) {
                   if (v == null || v.trim().isEmpty) return 'Pay yüzdesi girin';
@@ -1499,7 +1646,10 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                   });
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
                     color: AppTheme.surfaceLight,
                     borderRadius: BorderRadius.circular(8),
@@ -1520,17 +1670,22 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                 borderRadius: BorderRadius.circular(8),
                 onTap: () {
                   setState(() {
-                    _alisAllocationController.text =
-                        _formatNumber(_remainingAllocation);
+                    _alisAllocationController.text = _formatNumber(
+                      _remainingAllocation,
+                    );
                   });
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
                     color: AppTheme.primary.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(8),
-                    border:
-                        Border.all(color: AppTheme.primary.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: AppTheme.primary.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Text(
                     'Kalanı Doldur (%${_formatNumber(_remainingAllocation)})',
@@ -1614,8 +1769,10 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Satılacak Varlığı Seçin',
+                      Text(
+                        widget.portfolio.isDebt
+                            ? 'Ödenecek Borcu Seçin'
+                            : 'Satılacak Varlığı Seçin',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -1650,7 +1807,10 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                           _selectExistingAsset(a);
                         },
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
                           child: Row(
                             children: [
                               AssetLogo(
@@ -1684,8 +1844,12 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                                             vertical: 1.5,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: a.category.color.withValues(alpha: 0.15),
-                                            borderRadius: BorderRadius.circular(4),
+                                            color: a.category.color.withValues(
+                                              alpha: 0.15,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              4,
+                                            ),
                                           ),
                                           child: Text(
                                             a.category.displayName,
@@ -1713,7 +1877,35 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                               ),
                               if (isSelected) ...[
                                 const SizedBox(width: 8),
-                                const Icon(Icons.check_circle_rounded, size: 18, color: AppTheme.profit),
+                                const Icon(
+                                  Icons.check_circle_rounded,
+                                  size: 18,
+                                  color: AppTheme.profit,
+                                ),
+                              ],
+                              if (widget.portfolio.isDebt) ...[
+                                const SizedBox(width: 8),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      '${_formatNumber(a.quantity)} Adet',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                    Text(
+                                      '-${Formatters.currency(a.currentValue)}',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.danger,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ],
                             ],
                           ),
@@ -1763,7 +1955,8 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
 
     final satisQty = _parseVal(_satisQuantityController.text);
     final satisPrice = _parseVal(_satisPriceController.text);
-    final deductTax = _deductWithholdingTax(context);
+    final deductTax =
+        !widget.portfolio.isDebt && _deductWithholdingTax(context);
 
     final double totalSatisRevenue = satisQty * satisPrice;
     final bool hasData = satisQty > 0 && satisPrice > 0;
@@ -1786,7 +1979,8 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
       final grossProfit = (satisPrice - costPerUnit) * satisQty;
       if (grossProfit > 0) {
         final estimatedTax =
-            grossProfit * (_selectedExistingAsset!.effectiveWithholdingTaxRate / 100);
+            grossProfit *
+            (_selectedExistingAsset!.effectiveWithholdingTaxRate / 100);
         displaySatisTotal = totalSatisRevenue - estimatedTax;
       }
     }
@@ -1795,8 +1989,8 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // PORTFÖYDEKİ MEVCUT VARLIKLARDAN SEÇİM (Tıklanabilir Modern Kart)
-        const Text(
-          'Portföydeki Varlık',
+        Text(
+          widget.portfolio.isDebt ? 'Ödenecek Borç' : 'Portföydeki Varlık',
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
@@ -1822,7 +2016,8 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                     iconUrl: _satisIconUrl,
                     symbol: _satisSymbolController.text.trim(),
                     name: _satisNameController.text.trim(),
-                    category: _selectedExistingAsset?.category ?? AssetCategory.fon,
+                    category:
+                        _selectedExistingAsset?.category ?? AssetCategory.fon,
                     size: 34,
                     iconSize: 18,
                     borderRadius: 8,
@@ -1846,7 +2041,9 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.normal,
-                                color: AppColors.textSecondary.withValues(alpha: 0.85),
+                                color: AppColors.textSecondary.withValues(
+                                  alpha: 0.85,
+                                ),
                               ),
                             ),
                         ],
@@ -1856,12 +2053,18 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                     ),
                   ),
                 ] else ...[
-                  const Icon(Icons.account_balance_wallet_outlined, size: 20, color: AppTheme.textMuted),
+                  const Icon(
+                    Icons.account_balance_wallet_outlined,
+                    size: 20,
+                    color: AppTheme.textMuted,
+                  ),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Portföyden satılacak varlığı seçin...',
-                      style: TextStyle(
+                      widget.portfolio.isDebt
+                          ? 'Portföyden ödenecek borcu seçin...'
+                          : 'Portföyden satılacak varlığı seçin...',
+                      style: const TextStyle(
                         fontSize: 13,
                         color: AppTheme.textMuted,
                       ),
@@ -1894,8 +2097,8 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
-                      'Toplam Adet',
+                    Text(
+                      widget.portfolio.isDebt ? 'Kalan Adet' : 'Toplam Adet',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 10.5,
@@ -1931,8 +2134,10 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
-                      'Toplam Fiyat',
+                    Text(
+                      widget.portfolio.isDebt
+                          ? 'Güncel TL Borcu'
+                          : 'Toplam Fiyat',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 10.5,
@@ -1947,14 +2152,16 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                               deductTax
                                   ? _selectedExistingAsset!.netCurrentValue
                                   : (_selectedExistingAsset!.quantity *
-                                      _selectedExistingAsset!.currentPrice),
+                                        _selectedExistingAsset!.currentPrice),
                             )
                           : '-',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: AppTheme.textPrimary,
+                        color: widget.portfolio.isDebt
+                            ? AppColors.danger
+                            : AppTheme.textPrimary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -2012,11 +2219,10 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
               child: TextFormField(
                 focusNode: _satisQuantityFocusNode,
                 controller: _satisQuantityController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [
-                  TurkishNumberInputFormatter(maxDecimals: 6),
-                ],
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                inputFormatters: [TurkishNumberInputFormatter(maxDecimals: 6)],
                 decoration: const InputDecoration(
                   labelText: 'Adet',
                   hintText: '0',
@@ -2024,7 +2230,8 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                 onFieldSubmitted: (_) => _clampSatisQuantity(),
                 onEditingComplete: _clampSatisQuantity,
                 validator: (v) {
-                  if (_selectedExistingAsset == null) return 'Önce varlık seçin';
+                  if (_selectedExistingAsset == null)
+                    return 'Önce varlık seçin';
                   final val = _parseVal(v ?? '');
                   if (val <= 0) return 'Miktar girin';
                   if (val > _selectedExistingAsset!.quantity) {
@@ -2041,11 +2248,8 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
         // Satış Fiyatı
         TextFormField(
           controller: _satisPriceController,
-          keyboardType:
-              const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [
-            TurkishNumberInputFormatter(maxDecimals: 7),
-          ],
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [TurkishNumberInputFormatter(maxDecimals: 7)],
           onChanged: (val) {
             setState(() {
               _isSatisPriceManual = val.trim().isNotEmpty;
@@ -2082,7 +2286,10 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
               _isSatisTotalEditing = true;
               _satisTotalController.value = TextEditingValue(
                 text: prefill,
-                selection: TextSelection(baseOffset: 0, extentOffset: prefill.length),
+                selection: TextSelection(
+                  baseOffset: 0,
+                  extentOffset: prefill.length,
+                ),
               );
             });
           },

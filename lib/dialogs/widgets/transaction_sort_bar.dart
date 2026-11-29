@@ -70,6 +70,7 @@ class TransactionSortBar extends StatelessWidget {
   final ValueChanged<TransactionSortCriterion> onCriterionChanged;
   final VoidCallback onToggleDirection;
   final bool isMobile;
+  final bool isDebtMode;
 
   const TransactionSortBar({
     super.key,
@@ -78,6 +79,7 @@ class TransactionSortBar extends StatelessWidget {
     required this.onCriterionChanged,
     required this.onToggleDirection,
     this.isMobile = false,
+    this.isDebtMode = false,
   });
 
   @override
@@ -92,7 +94,11 @@ class TransactionSortBar extends StatelessWidget {
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<TransactionSortCriterion>(
-          value: selectedCriterion,
+          value:
+              isDebtMode &&
+                  selectedCriterion == TransactionSortCriterion.profitLoss
+              ? TransactionSortCriterion.date
+              : selectedCriterion,
           dropdownColor: AppTheme.surface,
           icon: const Icon(
             Icons.keyboard_arrow_down_rounded,
@@ -101,19 +107,26 @@ class TransactionSortBar extends StatelessWidget {
           ),
           borderRadius: BorderRadius.circular(8),
           isDense: true,
-          items: TransactionSortCriterion.values.map((criterion) {
-            return DropdownMenuItem<TransactionSortCriterion>(
-              value: criterion,
-              child: Text(
-                criterion.label,
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-            );
-          }).toList(),
+          items: TransactionSortCriterion.values
+              .where(
+                (criterion) =>
+                    !isDebtMode ||
+                    criterion != TransactionSortCriterion.profitLoss,
+              )
+              .map((criterion) {
+                return DropdownMenuItem<TransactionSortCriterion>(
+                  value: criterion,
+                  child: Text(
+                    criterion.label,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.textPrimary,
+                    ),
+                  ),
+                );
+              })
+              .toList(),
           onChanged: (val) {
             if (val != null) {
               onCriterionChanged(val);
@@ -178,11 +191,7 @@ class TransactionSortBar extends StatelessWidget {
 
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: [
-        dropdownWidget,
-        const SizedBox(width: 8),
-        toggleWidget,
-      ],
+      children: [dropdownWidget, const SizedBox(width: 8), toggleWidget],
     );
   }
 }
