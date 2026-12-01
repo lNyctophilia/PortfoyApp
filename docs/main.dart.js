@@ -116986,7 +116986,7 @@ A.Ml.prototype={}
 A.aiT.prototype={
 zm(){var s=0,r=A.x(t.DZ),q,p=2,o=[],n=this,m,l,k,j,i,h,g,f,e,d,c,b,a,a0,a1,a2
 var $async$zm=A.t(function(a3,a4){if(a3===1){o.push(a4)
-s=p}for(;;)switch(s){case 0:a=B.c.aq("Versiyon (01.12.2026-04.07)")
+s=p}for(;;)switch(s){case 0:a=B.c.aq("Versiyon (01.12.2026-22.44)")
 a0=n.air()
 g=a0.length,f=t.N,e=t.z,d=0
 case 3:if(!(d<a0.length)){s=5
@@ -119528,7 +119528,7 @@ n=A.a7(16)
 m=A.bi(B.E,1)
 l=A.a7(16)
 k=A.bi(B.E,1)
-return A.t8(a0,B.cB,A.di(new A.dr(B.Sf,A.ath(A.b([r,B.P3,new A.bg(B.oW,q,b),new A.B6(a2,new A.aFp(a),s,b,t.Rq),B.P3,new A.bg(B.oW,o,b),A.aj(b,A.aE(A.b([A.aj(b,A.qx(A.a7(15),A.b9v("assets/icons/app_icon.png",new A.aFq(),B.eO,60,60),B.bH),B.k,b,b,new A.an(b,b,k,l,b,b,B.r),b,60,b,b,b,b,b,60),B.bs,B.aJU,B.dh,A.a0("Versiyon (01.12.2026-04.07)",b,b,b,A.bx(b,b,B.ai.aw(0.55),b,b,b,b,b,b,b,b,12,b,b,B.a2,b,b,!0,b,0.2,b,b,b,b,b,b),b,b),B.bs,B.QZ,B.fx,B.aCx,B.bs,B.aAb,B.n8,B.aJM],p),B.j,B.h,B.z),B.k,b,b,new A.an(B.bf,b,m,n,b,b,B.r),b,b,b,b,B.Zi,b,b,1/0),B.P4],p),new A.a2(a1,20,a1,20),b,b,!1),b),b,b),b)},
+return A.t8(a0,B.cB,A.di(new A.dr(B.Sf,A.ath(A.b([r,B.P3,new A.bg(B.oW,q,b),new A.B6(a2,new A.aFp(a),s,b,t.Rq),B.P3,new A.bg(B.oW,o,b),A.aj(b,A.aE(A.b([A.aj(b,A.qx(A.a7(15),A.b9v("assets/icons/app_icon.png",new A.aFq(),B.eO,60,60),B.bH),B.k,b,b,new A.an(b,b,k,l,b,b,B.r),b,60,b,b,b,b,b,60),B.bs,B.aJU,B.dh,A.a0("Versiyon (01.12.2026-22.44)",b,b,b,A.bx(b,b,B.ai.aw(0.55),b,b,b,b,b,b,b,b,12,b,b,B.a2,b,b,!0,b,0.2,b,b,b,b,b,b),b,b),B.bs,B.QZ,B.fx,B.aCx,B.bs,B.aAb,B.n8,B.aJM],p),B.j,B.h,B.z),B.k,b,b,new A.an(B.bf,b,m,n,b,b,B.r),b,b,b,b,B.Zi,b,b,1/0),B.P4],p),new A.a2(a1,20,a1,20),b,b,!1),b),b,b),b)},
 KF(a,b,c,d,e,f){var s,r=null,q=e.ay===d,p=q?B.ah.aw(0.05):B.R,o=c.aw(0.12),n=A.a7(8)
 n=A.aj(r,A.dt(b,c,r,18),B.k,r,r,new A.an(o,r,r,n,r,r,B.r),r,r,r,r,B.vX,r,r,r)
 o=q?B.H:B.ac
