@@ -1,3 +1,4 @@
+import 'package:portfoy_app/dialogs/asset_status_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -185,4 +186,54 @@ void main() {
       expect(find.textContaining('K/Z'), findsNothing);
     },
   );
+  for (final width in [360.0, 1100.0]) {
+    testWidgets('debt detail shows additions and payments at width $width', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 800);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final item = asset('a', 'Kredi Kartı', 100, 1);
+      final portfolio = Portfolio(
+        id: 'd',
+        name: 'Borç',
+        isDebt: true,
+        createdAt: DateTime(2026),
+        assets: [item],
+        transactions: [
+          for (final type in TransactionType.values)
+            PortfolioTransaction(
+              id: type.name,
+              portfolioId: 'd',
+              assetId: item.id,
+              symbol: item.symbol,
+              name: item.name,
+              category: item.category,
+              date: DateTime(2026),
+              type: type,
+              price: 10,
+              quantity: 0.1234,
+            ),
+        ],
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AssetStatusDialog(
+            portfolio: portfolio,
+            asset: item,
+            provider: PortfolioProvider(),
+            isFullScreen: width < 700,
+          ),
+        ),
+      );
+      expect(find.text('Borç Ekleme'), findsOneWidget);
+      await tester.tap(find.text('Ödeme Geçmişi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ödeme'), findsOneWidget);
+      expect(find.text('0.1234'), findsOneWidget);
+      expect(find.text('Kâr / Zarar'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

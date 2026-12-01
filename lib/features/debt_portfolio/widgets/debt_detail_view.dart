@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../widgets/portfolio_transaction_tile.dart';
 
 import '../../../core/navigation/adaptive_navigation.dart';
 import '../../../dialogs/widgets/transaction_sort_bar.dart';
@@ -67,10 +68,6 @@ class _DebtDetailViewState extends State<DebtDetailView> {
                     label: 'Toplam Güncel Borç',
                     value: '-${Formatters.currency(portfolio.totalValue)}',
                     color: AppColors.danger,
-                  ),
-                  _Metric(
-                    label: 'Borç Kalemi',
-                    value: '${portfolio.assets.length}',
                   ),
                   _Metric(
                     label: 'Toplam Ödenen',
@@ -248,11 +245,15 @@ class _DebtDetailViewState extends State<DebtDetailView> {
         ),
         const SizedBox(height: 8),
         for (final tx in transactions)
-          _DebtTransactionTile(
-            transaction: tx,
-            onUndo: tx.id == _latestTransactionId(portfolio.transactions, tx)
-                ? () => widget.provider.deleteTransaction(portfolio.id, tx.id)
-                : null,
+          LayoutBuilder(
+            builder: (context, constraints) => PortfolioTransactionTile(
+              tx: tx,
+              isMobile: constraints.maxWidth < 700,
+              isDebt: true,
+              onUndo: tx.id == _latestTransactionId(portfolio.transactions, tx)
+                  ? () => widget.provider.deleteTransaction(portfolio.id, tx.id)
+                  : null,
+            ),
           ),
       ],
     );
@@ -300,109 +301,6 @@ class _Metric extends StatelessWidget {
         ),
       ),
     ],
-  );
-}
-
-class _DebtTransactionTile extends StatelessWidget {
-  final PortfolioTransaction transaction;
-  final VoidCallback? onUndo;
-  const _DebtTransactionTile({required this.transaction, this.onUndo});
-  @override
-  Widget build(BuildContext context) {
-    final isAdd = transaction.type == TransactionType.alis;
-    final color = isAdd ? AppColors.danger : AppColors.success;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppTheme.surfaceLight,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.borderSubtle),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.13),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  isAdd ? 'Borç Ekleme' : 'Ödeme',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: color,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  '${transaction.symbol} • ${transaction.name}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
-              if (onUndo != null)
-                IconButton(
-                  onPressed: onUndo,
-                  tooltip: 'Geri Al',
-                  icon: const Icon(
-                    Icons.undo_rounded,
-                    size: 18,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 18,
-            runSpacing: 6,
-            children: [
-              _HistoryFact(
-                label: 'Tarih',
-                value: Formatters.date(transaction.date),
-              ),
-              _HistoryFact(
-                label: 'İşlem Tarihindeki Fiyat',
-                value: Formatters.formatCurrencyPrice(transaction.price),
-              ),
-              _HistoryFact(
-                label: 'Adet',
-                value: transaction.quantity
-                    .toStringAsFixed(4)
-                    .replaceFirst(RegExp(r'0+$'), '')
-                    .replaceFirst(RegExp(r'\.$'), ''),
-              ),
-              _HistoryFact(
-                label: 'İşlem Tutarı',
-                value: Formatters.currency(transaction.totalAmount),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HistoryFact extends StatelessWidget {
-  final String label;
-  final String value;
-  const _HistoryFact({required this.label, required this.value});
-  @override
-  Widget build(BuildContext context) => Text(
-    '$label: $value',
-    style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
   );
 }
 

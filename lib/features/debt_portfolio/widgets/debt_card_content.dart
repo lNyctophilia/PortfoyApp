@@ -15,58 +15,27 @@ class DebtCardContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Toplam Borç',
-                    style: TextStyle(
-                      color: AppColors.textHint,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      '-${Formatters.currency(portfolio.totalValue)}',
-                      style: const TextStyle(
-                        color: AppColors.danger,
-                        fontSize: 21,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+        const Text(
+          'Toplam Borç',
+          style: TextStyle(
+            color: AppColors.textHint,
+            fontSize: 11,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 2),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            '-${Formatters.currency(portfolio.totalValue)}',
+            style: const TextStyle(
+              color: AppColors.danger,
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.5,
             ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.lossBg,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: AppColors.danger.withValues(alpha: 0.3),
-                ),
-              ),
-              child: Text(
-                '${portfolio.assets.length} Kalem Borç',
-                style: const TextStyle(
-                  color: AppColors.danger,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
         const Padding(
           padding: EdgeInsets.symmetric(vertical: 8),

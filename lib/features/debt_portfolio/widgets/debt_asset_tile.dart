@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../widgets/asset_detail_button.dart';
 
 import '../../../models/portfolio_asset.dart';
 import '../../../theme/app_colors.dart';
@@ -33,7 +34,7 @@ class DebtAssetTile extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final compact = constraints.maxWidth < 620;
+          final compact = constraints.maxWidth < 520;
           final identity = Row(
             children: [
               AssetLogo(
@@ -99,9 +100,7 @@ class DebtAssetTile extends StatelessWidget {
           );
 
           final value = Column(
-            crossAxisAlignment: compact
-                ? CrossAxisAlignment.start
-                : CrossAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               const Text(
                 'Güncel TL Borcu',
@@ -134,13 +133,13 @@ class DebtAssetTile extends StatelessWidget {
             ],
           );
 
-          final actions = Wrap(
-            spacing: 8,
+          final details = AssetDetailButton(
+            label: 'Borç Detayı',
+            onPressed: onDetails,
+          );
+          final actions = Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              TextButton(
-                onPressed: onDetails,
-                child: const Text('Borç Detayı'),
-              ),
               TextButton(
                 onPressed: onPay,
                 child: const Text(
@@ -151,34 +150,60 @@ class DebtAssetTile extends StatelessWidget {
               IconButton(
                 onPressed: onDelete,
                 tooltip: 'Sil',
+                visualDensity: VisualDensity.compact,
                 icon: const Icon(
-                  Icons.delete_outline_rounded,
+                  Icons.delete_outline,
                   color: AppColors.danger,
-                  size: 20,
+                  size: 18,
                 ),
               ),
             ],
           );
-
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (compact) ...[
-                identity,
-                const SizedBox(height: 12),
-                value,
-              ] else
                 Row(
                   children: [
                     Expanded(child: identity),
-                    const SizedBox(width: 16),
-                    value,
+                    actions,
                   ],
                 ),
-              const SizedBox(height: 12),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    details,
+                    Flexible(
+                      child: FittedBox(fit: BoxFit.scaleDown, child: value),
+                    ),
+                  ],
+                ),
+              ] else
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          identity,
+                          Padding(
+                            padding: const EdgeInsets.only(left: 56, top: 6),
+                            child: details,
+                          ),
+                        ],
+                      ),
+                    ),
+                    value,
+                    const SizedBox(width: 14),
+                    actions,
+                  ],
+                ),
+              const Padding(
+                padding: EdgeInsets.only(top: 12, bottom: 8),
+                child: Divider(color: AppTheme.borderSubtle, height: 1),
+              ),
               facts,
-              const SizedBox(height: 8),
-              Align(alignment: Alignment.centerRight, child: actions),
             ],
           );
         },

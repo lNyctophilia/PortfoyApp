@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'asset_detail_button.dart';
 import 'package:provider/provider.dart';
 import '../models/asset_category.dart';
 import '../providers/portfolio_provider.dart';
@@ -30,7 +31,6 @@ class AssetItemTile extends StatelessWidget {
     final displayValue = asset.valueForMode(mode);
     final displayProfit = asset.profitForMode(mode, inflationRate);
     final displayPercent = asset.profitPercentForMode(mode, inflationRate);
-
 
     final isProfit = displayProfit >= 0;
     final profitColor = isProfit ? AppTheme.profit : AppTheme.loss;
@@ -128,42 +128,9 @@ class AssetItemTile extends StatelessWidget {
 
               Widget? statusButtonWidget;
               if (onStatus != null) {
-                statusButtonWidget = InkWell(
-                  onTap: onStatus,
-                  borderRadius: BorderRadius.circular(6),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppTheme.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: AppTheme.primaryLight.withValues(alpha: 0.35),
-                      ),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.receipt_long_rounded,
-                          size: 13,
-                          color: AppTheme.primaryLight,
-                        ),
-                        SizedBox(width: 5),
-                        Text(
-                          'Maliyet Detayı',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.primaryLight,
-                            letterSpacing: 0.2,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                statusButtonWidget = AssetDetailButton(
+                  label: 'Maliyet Detayı',
+                  onPressed: onStatus!,
                 );
               }
 
@@ -263,9 +230,7 @@ class AssetItemTile extends StatelessWidget {
                           statusButtonWidget
                         else
                           const SizedBox.shrink(),
-                        Flexible(
-                          child: valueAndProfitWidget,
-                        ),
+                        Flexible(child: valueAndProfitWidget),
                       ],
                     ),
                   ],
