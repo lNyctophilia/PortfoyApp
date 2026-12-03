@@ -144,6 +144,9 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
       _alisCategory = widget.initialAsset!.category;
       _alisSymbolController.text = widget.initialAsset!.symbol;
       _alisNameController.text = widget.initialAsset!.name;
+      if (widget.portfolio.isDebt) {
+        _debtNameController.text = widget.initialAsset!.name;
+      }
       _alisIconUrl = widget.initialAsset!.iconUrl;
       _alisLastSymbol = widget.initialAsset!.symbol;
       _alisHasSelectedAsset = true;
@@ -835,10 +838,7 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
       final yearly = _parseVal(_alisYearlyChangeController.text);
 
       final debtName = _debtNameController.text.trim();
-      final transactionName =
-          widget.portfolio.isDebt &&
-              _alisSymbolController.text.trim().toUpperCase() == 'TRY' &&
-              debtName.isNotEmpty
+      final transactionName = widget.portfolio.isDebt && debtName.isNotEmpty
           ? debtName
           : _alisNameController.text.trim();
       final matchingDebtAsset = widget.portfolio.isDebt
@@ -1348,8 +1348,7 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
 
         const SizedBox(height: 14),
 
-        if (widget.portfolio.isDebt &&
-            _alisSymbolController.text.trim().toUpperCase() == 'TRY') ...[
+        if (widget.portfolio.isDebt) ...[
           TextFormField(
             controller: _debtNameController,
             decoration: const InputDecoration(

@@ -47,7 +47,7 @@ void main() {
     expect(Portfolio.fromJson(oldJson).isStandard, isTrue);
   });
 
-  test('visible debt reduces both wallet value and profit', () async {
+  test('visible debt reduces wallet value but leaves profit unchanged', () async {
     final provider = PortfolioProvider();
     await waitForLoad(provider);
     final assets = Portfolio(
@@ -66,7 +66,7 @@ void main() {
     provider.rawPortfolios.addAll([assets, debt]);
     expect(provider.grandTotalDebt, 300);
     expect(provider.displayGrandTotalValue, 1700);
-    expect(provider.displayGrandTotalProfit, 700);
+    expect(provider.displayGrandTotalProfit, 1000);
     provider.rawPortfolios[1] = debt.copyWith(isVisible: false);
     expect(provider.grandTotalDebt, 0);
     expect(provider.displayGrandTotalValue, 2000);

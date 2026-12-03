@@ -18,17 +18,17 @@ class CategoryDistributionBar extends StatelessWidget {
 
   static const List<Color> _palette = [
     AppColors.accentLight, // 0xFF3A86FF
-    AppColors.cityInner,   // 0xFF48BFE3
-    AppColors.success,     // 0xFF06D6A0
-    AppColors.warning,     // 0xFFF9A826
-    AppColors.danger,      // 0xFFEF476F
-    Color(0xFF8B5CF6),     // Purple
-    Color(0xFF14B8A6),     // Teal
-    Color(0xFFFB923C),     // Orange
-    Color(0xFF60A5FA),     // Light Blue
-    Color(0xFFF472B6),     // Pink
-    Color(0xFFA3E635),     // Lime
-    Color(0xFF38BDF8),     // Sky
+    AppColors.cityInner, // 0xFF48BFE3
+    AppColors.success, // 0xFF06D6A0
+    AppColors.warning, // 0xFFF9A826
+    AppColors.danger, // 0xFFEF476F
+    Color(0xFF8B5CF6), // Purple
+    Color(0xFF14B8A6), // Teal
+    Color(0xFFFB923C), // Orange
+    Color(0xFF60A5FA), // Light Blue
+    Color(0xFFF472B6), // Pink
+    Color(0xFFA3E635), // Lime
+    Color(0xFF38BDF8), // Sky
   ];
 
   @override
@@ -58,7 +58,9 @@ class CategoryDistributionBar extends StatelessWidget {
       final a = allocations[i];
       displayItems.add(
         _AllocationDisplayItem(
-          label: a.symbol,
+          label: portfolio.isDebt && a.name.trim().isNotEmpty
+              ? '${a.symbol} (${a.name.trim()})'
+              : a.symbol,
           percentage: a.percentage,
           value: a.value,
           color: _palette[i % _palette.length],
@@ -94,9 +96,7 @@ class CategoryDistributionBar extends StatelessWidget {
               children: displayItems.map((item) {
                 return Expanded(
                   flex: (item.percentage * 10).round().clamp(1, 1000),
-                  child: Container(
-                    color: item.color,
-                  ),
+                  child: Container(color: item.color),
                 );
               }).toList(),
             ),
@@ -119,8 +119,8 @@ class CategoryDistributionBar extends StatelessWidget {
                   width: 1,
                 ),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Container(
                     width: 6,
@@ -133,6 +133,8 @@ class CategoryDistributionBar extends StatelessWidget {
                   const SizedBox(width: 5),
                   Text(
                     '${Formatters.percent(item.percentage, includeSign: false)} ${item.label}',
+                    maxLines: maxItems != null ? 1 : null,
+                    overflow: maxItems != null ? TextOverflow.ellipsis : null,
                     style: TextStyle(
                       color: item.color,
                       fontSize: 11,

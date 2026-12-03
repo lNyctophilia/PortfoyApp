@@ -252,16 +252,13 @@ class _PortfolioHomeScreenState extends State<PortfolioHomeScreen> {
                         provider.displayGrandTotalValue,
                       ),
                       subtitle: provider.grandTotalDebt > 0
-                          ? 'Borç: -${Formatters.currency(provider.grandTotalDebt)}'
+                          ? null
                           : 'Maliyet: ${Formatters.currency(provider.grandTotalCost)}',
                       icon: Icons.account_balance_rounded,
                       iconColor: AppTheme.primaryLight,
                       valueColor: provider.displayGrandTotalValue < 0
                           ? AppColors.danger
                           : AppColors.textPrimary,
-                      subtitleColor: provider.grandTotalDebt > 0
-                          ? AppColors.danger
-                          : null,
                     ),
                     _buildHeaderSummaryCard(
                       title: 'Toplam Kâr / Zarar',
@@ -270,6 +267,10 @@ class _PortfolioHomeScreenState extends State<PortfolioHomeScreen> {
                       ),
                       trailingValue:
                           '(${Formatters.percent(provider.displayGrandTotalProfitPercent)})',
+                      trailingValueColor:
+                          provider.displayGrandTotalProfitPercent >= 0
+                          ? AppTheme.profit
+                          : AppTheme.loss,
                       icon: isProfit
                           ? Icons.trending_up_rounded
                           : Icons.trending_down_rounded,
@@ -793,17 +794,6 @@ class _PortfolioHomeScreenState extends State<PortfolioHomeScreen> {
               ),
             ),
           ),
-          if (provider.grandTotalDebt > 0) ...[
-            const SizedBox(height: 4),
-            Text(
-              'Borç: -${Formatters.currency(provider.grandTotalDebt)}',
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppColors.danger,
-              ),
-            ),
-          ],
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -824,11 +814,22 @@ class _PortfolioHomeScreenState extends State<PortfolioHomeScreen> {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  '${Formatters.currency(provider.displayGrandTotalProfit)} (${Formatters.percent(provider.displayGrandTotalProfitPercent)})',
+                  Formatters.currency(provider.displayGrandTotalProfit),
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: profitColor,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '(${Formatters.percent(provider.displayGrandTotalProfitPercent)})',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: provider.displayGrandTotalProfitPercent >= 0
+                        ? AppTheme.profit
+                        : AppTheme.loss,
                   ),
                 ),
               ],
@@ -904,11 +905,11 @@ class _PortfolioHomeScreenState extends State<PortfolioHomeScreen> {
     required String title,
     required String value,
     String? trailingValue,
+    Color? trailingValueColor,
     String? subtitle,
     required IconData icon,
     required Color iconColor,
     Color? valueColor,
-    Color? subtitleColor,
     Widget? badge,
   }) {
     return Container(
@@ -977,7 +978,10 @@ class _PortfolioHomeScreenState extends State<PortfolioHomeScreen> {
                         Text(
                           trailingValue,
                           style: TextStyle(
-                            color: valueColor ?? AppTheme.textPrimary,
+                            color:
+                                trailingValueColor ??
+                                valueColor ??
+                                AppTheme.textPrimary,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
@@ -990,12 +994,10 @@ class _PortfolioHomeScreenState extends State<PortfolioHomeScreen> {
                   const SizedBox(height: 1),
                   Text(
                     subtitle,
-                    style: TextStyle(
-                      color: subtitleColor ?? AppTheme.textSecondary,
+                    style: const TextStyle(
+                      color: AppTheme.textSecondary,
                       fontSize: 11,
-                      fontWeight: subtitleColor != null
-                          ? FontWeight.w600
-                          : FontWeight.normal,
+                      fontWeight: FontWeight.normal,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

@@ -263,16 +263,22 @@ class Portfolio {
       return list;
     }
 
-    final effectiveTotal = totalWithholdingTax > 0 ? netTotalValue : totalValue;
+    final effectiveTotal = !isDebt && totalWithholdingTax > 0
+        ? netTotalValue
+        : totalValue;
     if (effectiveTotal <= 0) return [];
 
     final Map<String, AssetAllocationItem> map = {};
     for (final asset in assets) {
-      final key = asset.symbol.trim().isNotEmpty
+      final symbol = asset.symbol.trim().isNotEmpty
           ? asset.symbol.trim()
           : asset.name.trim();
+      final key = isDebt
+          ? '${symbol.toUpperCase()}\u0000${asset.name.trim().toLowerCase()}'
+          : symbol;
       final val =
-          (asset.category == AssetCategory.fon &&
+          (!isDebt &&
+              asset.category == AssetCategory.fon &&
               asset.withholdingTaxAmount > 0)
           ? asset.netCurrentValue
           : asset.currentValue;
@@ -290,7 +296,7 @@ class Portfolio {
         );
       } else {
         map[key] = AssetAllocationItem(
-          symbol: key,
+          symbol: symbol,
           name: asset.name,
           category: asset.category,
           value: val,

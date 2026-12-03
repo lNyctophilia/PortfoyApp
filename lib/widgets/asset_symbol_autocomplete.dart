@@ -218,50 +218,6 @@ class _AssetSymbolAutocompleteState extends State<AssetSymbolAutocomplete> {
           });
         }
 
-        final byfItems = _suggestions.where((s) => s.isByf).toList();
-        if (byfItems.isNotEmpty) {
-          sections.add({
-            'title': 'Borsa Yatırım Fonu',
-            'icon': const Icon(
-              Icons.layers_rounded,
-              size: 13,
-              color: Color(0xFF64DFDF),
-            ),
-            'color': const Color(0xFF64DFDF),
-            'items': byfItems,
-          });
-        }
-
-        final stockItems = _suggestions
-            .where((s) => s.category == AssetCategory.hisse && !s.isByf)
-            .toList();
-        if (stockItems.isNotEmpty) {
-          sections.add({
-            'title': AssetCategory.hisse.displayName,
-            'icon': AssetCategory.hisse.buildIcon(
-              size: 13,
-              color: AssetCategory.hisse.color,
-            ),
-            'color': AssetCategory.hisse.color,
-            'items': stockItems,
-          });
-        }
-
-        final cryptoItems = _suggestions
-            .where((s) => s.category == AssetCategory.kripto)
-            .toList();
-        if (cryptoItems.isNotEmpty) {
-          sections.add({
-            'title': AssetCategory.kripto.displayName,
-            'icon': AssetCategory.kripto.buildIcon(
-              size: 13,
-              color: AssetCategory.kripto.color,
-            ),
-            'color': AssetCategory.kripto.color,
-            'items': cryptoItems,
-          });
-        }
-
         final emtiaItems = _suggestions
             .where((s) => s.category == AssetCategory.emtia)
             .toList();
@@ -289,6 +245,50 @@ class _AssetSymbolAutocompleteState extends State<AssetSymbolAutocomplete> {
             ),
             'color': AssetCategory.doviz.color,
             'items': dovizItems,
+          });
+        }
+
+        final stockItems = _suggestions
+            .where((s) => s.category == AssetCategory.hisse && !s.isByf)
+            .toList();
+        if (stockItems.isNotEmpty) {
+          sections.add({
+            'title': AssetCategory.hisse.displayName,
+            'icon': AssetCategory.hisse.buildIcon(
+              size: 13,
+              color: AssetCategory.hisse.color,
+            ),
+            'color': AssetCategory.hisse.color,
+            'items': stockItems,
+          });
+        }
+
+        final byfItems = _suggestions.where((s) => s.isByf).toList();
+        if (byfItems.isNotEmpty) {
+          sections.add({
+            'title': 'Borsa Yatırım Fonu',
+            'icon': const Icon(
+              Icons.layers_rounded,
+              size: 13,
+              color: Color(0xFF64DFDF),
+            ),
+            'color': const Color(0xFF64DFDF),
+            'items': byfItems,
+          });
+        }
+
+        final cryptoItems = _suggestions
+            .where((s) => s.category == AssetCategory.kripto)
+            .toList();
+        if (cryptoItems.isNotEmpty) {
+          sections.add({
+            'title': AssetCategory.kripto.displayName,
+            'icon': AssetCategory.kripto.buildIcon(
+              size: 13,
+              color: AssetCategory.kripto.color,
+            ),
+            'color': AssetCategory.kripto.color,
+            'items': cryptoItems,
           });
         }
 

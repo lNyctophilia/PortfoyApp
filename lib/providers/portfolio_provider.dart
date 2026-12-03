@@ -94,7 +94,7 @@ class PortfolioProvider extends ChangeNotifier {
       visibleStandardPortfolios.fold(0.0, (sum, p) => sum + p.totalCost);
 
   double get grandTotalProfit =>
-      grandTotalAssetsValue - grandTotalCost - grandTotalDebt;
+      grandTotalAssetsValue - grandTotalCost;
 
   double get grandTotalWithholdingTax => visibleStandardPortfolios.fold(
     0.0,
@@ -135,8 +135,7 @@ class PortfolioProvider extends ChangeNotifier {
       visibleStandardPortfolios.fold(
         0.0,
         (sum, p) => sum + p.realTotalProfit(_assetInflationRates),
-      ) -
-      grandTotalDebt;
+      );
 
   double get grandTotalRealProfitPercent {
     final cost = grandTotalRealCost;
@@ -160,9 +159,8 @@ class PortfolioProvider extends ChangeNotifier {
       case ReturnCalculationMode.brut:
         return grandTotalProfit;
       case ReturnCalculationMode.net:
-        return grandTotalNetProfit;
       case ReturnCalculationMode.reel:
-        return grandTotalRealProfit;
+        return grandTotalNetProfit;
     }
   }
 
@@ -617,7 +615,7 @@ class PortfolioProvider extends ChangeNotifier {
                 asset.name.toLowerCase().contains('global payments') ||
                 (asset.symbol.toUpperCase() == 'GPN' &&
                     !asset.name.toLowerCase().contains('garanti'));
-            if (isCorrupted) {
+            if (isCorrupted && !portfolio.isDebt) {
               asset = asset.copyWith(
                 name: curated.name,
                 iconUrl: curated.iconUrl ?? asset.iconUrl,
@@ -759,7 +757,7 @@ class PortfolioProvider extends ChangeNotifier {
                 t.name.toLowerCase().contains('global payments') ||
                 (t.symbol.toUpperCase() == 'GPN' &&
                     !t.name.toLowerCase().contains('garanti'));
-            if (isCorrupted) {
+            if (isCorrupted && !portfolio.isDebt) {
               hasChanges = true;
               t = t.copyWith(
                 name: curated.name,
@@ -1028,7 +1026,7 @@ class PortfolioProvider extends ChangeNotifier {
             tx.name.toLowerCase().contains('global payments') ||
             (tx.symbol.toUpperCase() == 'GPN' &&
                 !tx.name.toLowerCase().contains('garanti'));
-        if (isCorrupted) {
+        if (isCorrupted && !_portfolios[pIndex].isDebt) {
           tx = tx.copyWith(
             name: curated.name,
             iconUrl: curated.iconUrl ?? tx.iconUrl,
@@ -1328,7 +1326,8 @@ class PortfolioProvider extends ChangeNotifier {
           final info = cache[cacheKey];
           if (info != null && info.currentPrice > 0) {
             return asset.copyWith(
-              name: (asset.name.isNotEmpty && asset.name != asset.symbol)
+              name: (livePortfolio.isDebt ||
+                      (asset.name.isNotEmpty && asset.name != asset.symbol))
                   ? asset.name
                   : (info.name.isNotEmpty ? info.name : asset.name),
               currentPrice: info.currentPrice,
@@ -1399,7 +1398,8 @@ class PortfolioProvider extends ChangeNotifier {
               marketInfoMap['${asset.category.name}_${asset.symbol.toUpperCase()}'];
           if (info != null && info.currentPrice > 0) {
             return asset.copyWith(
-              name: (asset.name.isNotEmpty && asset.name != asset.symbol)
+              name: (livePortfolio.isDebt ||
+                      (asset.name.isNotEmpty && asset.name != asset.symbol))
                   ? asset.name
                   : (info.name.isNotEmpty ? info.name : asset.name),
               currentPrice: info.currentPrice,
