@@ -1,6 +1,9 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portfoy_app/dialogs/widgets/transaction_sort_bar.dart';
+import 'package:portfoy_app/features/model_portfolio/models/model_portfolio_analysis.dart';
 import 'package:portfoy_app/features/model_portfolio/services/model_portfolio_service.dart';
+import 'package:portfoy_app/features/model_portfolio/widgets/model_monthly_history_view.dart';
 import 'package:portfoy_app/models/asset_category.dart';
 import 'package:portfoy_app/models/portfolio.dart';
 import 'package:portfoy_app/models/portfolio_asset.dart';
@@ -199,6 +202,41 @@ void main() {
       expect(analysis.periodReturns.containsKey('6A'), isTrue);
       expect(analysis.periodReturns.containsKey('1Y'), isFalse);
       expect(analysis.periodReturns.containsKey('2Y'), isFalse);
+    });
+  });
+
+  group('ModelMonthlyHistoryView', () {
+    testWidgets('shows gray dash when worst month is non-negative', (tester) async {
+      final posMonth = ModelMonthReturn(
+        year: 2026,
+        month: 3,
+        monthLabel: 'Mart 2026',
+        returnPercent: 2.5,
+      );
+      final analysis = ModelPortfolioAnalysis(
+        averageMonthlyReturn: 2.5,
+        bestMonth: posMonth,
+        worstMonth: posMonth,
+        monthlyHistory: [posMonth],
+        periodReturns: const {},
+        periodMissingAssets: const {},
+        isAllocationComplete: true,
+        totalAllocationPercent: 100,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ModelMonthlyHistoryView(analysis: analysis),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('En Kötü Ay'), findsOneWidget);
+      expect(find.text('-'), findsOneWidget);
+      expect(find.text('(Mart 2026)'), findsOneWidget); // Only on En İyi Ay
     });
   });
 }

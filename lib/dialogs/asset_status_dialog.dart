@@ -12,15 +12,6 @@ import '../models/return_mode.dart';
 import '../providers/portfolio_provider.dart';
 import '../theme/app_colors.dart';
 
-enum _SalesSortCriterion {
-  date('Tarih'),
-  profitLoss('K/Z'),
-  amount('Tutar');
-
-  final String label;
-  const _SalesSortCriterion(this.label);
-}
-
 class AssetStatusDialog extends StatefulWidget {
   final Portfolio portfolio;
   final PortfolioAsset asset;
@@ -42,8 +33,6 @@ class AssetStatusDialog extends StatefulWidget {
 
 class _AssetStatusDialogState extends State<AssetStatusDialog> {
   int _selectedTab = 0; // 0: Alış Lotları, 1: Satış Geçmişi
-  _SalesSortCriterion _salesSortCriterion = _SalesSortCriterion.date;
-  bool _salesSortAscending = false;
 
   @override
   Widget build(BuildContext context) {
@@ -973,147 +962,16 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
     }
 
     final showNetValues = widget.provider.deductWithholdingTax;
-    final sortedSales = List<FifoSaleRecord>.from(result.saleRecords)
-      ..sort((a, b) {
-        int cmp = 0;
-        switch (_salesSortCriterion) {
-          case _SalesSortCriterion.date:
-            cmp = a.transaction.date.compareTo(b.transaction.date);
-            break;
-          case _SalesSortCriterion.profitLoss:
-            double effectiveProfit(FifoSaleRecord r) {
-              final hasTax = r.transaction.category == AssetCategory.fon &&
-                  r.realizedProfit > 0 &&
-                  r.transaction.effectiveWithholdingTaxRate > 0;
-              if (!showNetValues || !hasTax) return r.realizedProfit;
-              final tax = r.realizedProfit *
-                  (r.transaction.effectiveWithholdingTaxRate / 100);
-              return r.realizedProfit - tax;
-            }
-            cmp = effectiveProfit(a).compareTo(effectiveProfit(b));
-            break;
-          case _SalesSortCriterion.amount:
-            double effectiveAmount(FifoSaleRecord r) {
-              final gross = r.transaction.quantity * r.transaction.price;
-              final hasTax = r.transaction.category == AssetCategory.fon &&
-                  r.realizedProfit > 0 &&
-                  r.transaction.effectiveWithholdingTaxRate > 0;
-              if (!showNetValues || !hasTax) return gross;
-              final tax = r.realizedProfit *
-                  (r.transaction.effectiveWithholdingTaxRate / 100);
-              return gross - tax;
-            }
-            cmp = effectiveAmount(a).compareTo(effectiveAmount(b));
-            break;
-        }
-        if (cmp != 0) return _salesSortAscending ? cmp : -cmp;
-        return b.transaction.date.compareTo(a.transaction.date);
-      });
-
-    return Column(
-      children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            isMobile ? 16 : 20,
-            2,
-            isMobile ? 16 : 20,
-            4,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              Container(
-                height: 30,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                decoration: BoxDecoration(
-                  color: AppTheme.surfaceLight,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppTheme.borderSubtle),
-                ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<_SalesSortCriterion>(
-                    value: _salesSortCriterion,
-                    dropdownColor: AppTheme.surface,
-                    isDense: true,
-                    icon: const Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      size: 16,
-                      color: AppTheme.textSecondary,
-                    ),
-                    borderRadius: BorderRadius.circular(8),
-                    items: _SalesSortCriterion.values.map((c) {
-                      return DropdownMenuItem<_SalesSortCriterion>(
-                        value: c,
-                        child: Text(
-                          c.label,
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.textPrimary,
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                    onChanged: (val) {
-                      if (val != null) {
-                        setState(() => _salesSortCriterion = val);
-                      }
-                    },
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              InkWell(
-                onTap: () =>
-                    setState(() => _salesSortAscending = !_salesSortAscending),
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  height: 30,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  decoration: BoxDecoration(
-                    color: AppTheme.surfaceLight,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppTheme.borderSubtle),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AnimatedRotation(
-                        turns: _salesSortAscending ? 0.5 : 0.0,
-                        duration: const Duration(milliseconds: 200),
-                        child: const Icon(
-                          Icons.arrow_downward_rounded,
-                          size: 14,
-                          color: AppTheme.primaryLight,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        _salesSortAscending ? 'Artan' : 'Azalan',
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.primaryLight,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: ListView.builder(
-            padding: EdgeInsets.fromLTRB(
-              isMobile ? 16 : 20,
-              4,
-              isMobile ? 16 : 20,
-              16,
-            ),
-            itemCount: sortedSales.length,
-            itemBuilder: (context, index) {
-              final saleRecord = sortedSales[index];
+    return ListView.builder(
+      padding: EdgeInsets.fromLTRB(
+        isMobile ? 16 : 20,
+        6,
+        isMobile ? 16 : 20,
+        16,
+      ),
+      itemCount: result.saleRecords.length,
+      itemBuilder: (context, index) {
+        final saleRecord = result.saleRecords[index];
         final tx = saleRecord.transaction;
 
         final hasStopaj =
@@ -1361,9 +1219,6 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
           ),
         );
       },
-          ),
-        ),
-      ],
     );
   }
 

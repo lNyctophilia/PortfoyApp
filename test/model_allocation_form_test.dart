@@ -59,9 +59,12 @@ void main() {
       final field = tester.widget<TextFormField>(share);
       expect(field.validator!('21'), 'Toplam pay %100’ü aşamaz');
       expect(field.validator!('20'), isNull);
-      await tester.tap(find.text('+%50'));
+      await tester.tap(find.text('%50'));
       await tester.pump();
       expect(field.controller!.text, '20');
+      await tester.tap(find.text('%10'));
+      await tester.pump();
+      expect(field.controller!.text, '10');
       await tester.pumpWidget(const SizedBox());
     },
   );

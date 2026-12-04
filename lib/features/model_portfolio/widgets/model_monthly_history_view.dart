@@ -70,6 +70,7 @@ class ModelMonthlyHistoryView extends StatelessWidget {
     final avg = analysis.averageMonthlyReturn;
     final best = analysis.bestMonth;
     final worst = analysis.worstMonth;
+    final hasNegativeWorst = worst != null && worst.returnPercent < 0;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -106,9 +107,11 @@ class ModelMonthlyHistoryView extends StatelessWidget {
                     Expanded(
                       child: _buildStatItem(
                         'En Kötü Ay',
-                        worst != null ? Formatters.percent(worst.returnPercent) : '-',
-                        AppColors.danger,
-                        subtitle: worst?.monthLabel,
+                        hasNegativeWorst
+                            ? Formatters.percent(worst.returnPercent)
+                            : '-',
+                        hasNegativeWorst ? AppColors.danger : AppTheme.textMuted,
+                        subtitle: hasNegativeWorst ? worst.monthLabel : null,
                       ),
                     ),
                   ],
@@ -144,9 +147,11 @@ class ModelMonthlyHistoryView extends StatelessWidget {
                 Expanded(
                   child: _buildStatItem(
                     'En Kötü Ay',
-                    worst != null ? Formatters.percent(worst.returnPercent) : '-',
-                    AppColors.danger,
-                    subtitle: worst?.monthLabel,
+                    hasNegativeWorst
+                        ? Formatters.percent(worst.returnPercent)
+                        : '-',
+                    hasNegativeWorst ? AppColors.danger : AppTheme.textMuted,
+                    subtitle: hasNegativeWorst ? worst.monthLabel : null,
                   ),
                 ),
               ],

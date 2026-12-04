@@ -64,6 +64,7 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
   late TextEditingController _alisYearlyChangeController;
   late DateTime _alisDate;
   DateTime? _alisEarliestDate;
+  bool _hasManualAlisDate = false;
   String? _alisIconUrl;
   String _alisLastSymbol = '';
   bool _alisHasSelectedAsset = false;
@@ -467,11 +468,13 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
     _alisSixMonthlyChangeController.text = '0.0';
     _alisYearlyChangeController.text = '0.0';
     _alisEarliestDate = null;
+    _hasManualAlisDate = false;
   }
 
   void _onAlisSuggestionSelected(AssetSuggestion suggestion) {
     _alisDebounceTimer?.cancel();
     setState(() {
+      _hasManualAlisDate = false;
       _alisSymbolController.text = suggestion.symbol;
       _alisNameController.text = suggestion.name;
       _alisIconUrl = suggestion.iconUrl;
@@ -522,7 +525,12 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
         _alisEarliestDate = info.earliestDate;
         final now = DateTime.now();
         final today = DateTime(now.year, now.month, now.day);
-        if (_alisDate.isAfter(today)) {
+        if (widget.portfolio.isModel &&
+            widget.initialAsset == null &&
+            !_hasManualAlisDate &&
+            _alisEarliestDate != null) {
+          _alisDate = _alisEarliestDate!;
+        } else if (_alisDate.isAfter(today)) {
           _alisDate = today;
         } else if (_alisEarliestDate != null &&
             _alisDate.isBefore(_alisEarliestDate!)) {
@@ -696,7 +704,10 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
       primaryColor: AppTheme.primary,
     );
     if (picked != null) {
-      setState(() => _alisDate = picked);
+      setState(() {
+        _alisDate = picked;
+        _hasManualAlisDate = true;
+      });
       if (_alisSymbolController.text.trim().isNotEmpty &&
           _alisNameController.text.trim().isNotEmpty) {
         _fetchAlisMarketData(
@@ -1794,8 +1805,7 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
               InkWell(
                 borderRadius: BorderRadius.circular(8),
                 onTap: () {
-                  final cur = _parseVal(_alisAllocationController.text);
-                  final next = (cur + pct).clamp(0.0, _remainingAllocation);
+                  final next = pct.toDouble().clamp(0.0, _remainingAllocation);
                   setState(() {
                     _alisAllocationController.text = _formatNumber(next);
                   });
@@ -1811,7 +1821,7 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                     border: Border.all(color: AppTheme.borderSubtle),
                   ),
                   child: Text(
-                    '+%$pct',
+                    '%$pct',
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
