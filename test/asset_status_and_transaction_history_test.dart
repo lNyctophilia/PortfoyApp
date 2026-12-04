@@ -460,6 +460,10 @@ void main() {
       await tester.pump();
 
       expect(find.text('Portföy İsmi'), findsOneWidget);
+      expect(find.text('Açıklama'), findsOneWidget);
+      expect(find.text('Alış/Satış & K/Z'), findsNothing);
+      expect(find.text('Yüzdelik & Backtest'), findsNothing);
+      expect(find.text('Borç Ekle & Öde'), findsNothing);
       expect(find.text('Portföy İsmi *'), findsNothing);
       expect(find.text('Örn: Teknoloji & Büyüme Fonları'), findsNothing);
       expect(find.text('Örn: BIST ve TEFAS teknoloji ağırlıklı yatırımlar'), findsNothing);

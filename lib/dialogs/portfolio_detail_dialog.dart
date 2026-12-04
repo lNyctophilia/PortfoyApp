@@ -1116,6 +1116,7 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
     Portfolio portfolio,
     PortfolioProvider provider,
   ) {
+    if (!portfolio.hasRemainingModelAllocation) return;
     AdaptiveNavigation.openAddTransaction(
       context,
       portfolio: portfolio,
@@ -1450,7 +1451,9 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                   vertical: 12,
                 ),
               ),
-              onPressed: () => _openAddModelAsset(context, portfolio, provider),
+              onPressed: !portfolio.hasRemainingModelAllocation
+                  ? null
+                  : () => _openAddModelAsset(context, portfolio, provider),
               icon: const Icon(Icons.add_rounded, size: 18),
               label: const Text(
                 'Varlık Ekle',
@@ -1496,8 +1499,9 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                     vertical: 12,
                   ),
                 ),
-                onPressed: () =>
-                    _openAddModelAsset(context, portfolio, provider),
+                onPressed: !portfolio.hasRemainingModelAllocation
+                    ? null
+                    : () => _openAddModelAsset(context, portfolio, provider),
                 icon: const Icon(Icons.add_rounded, size: 18),
                 label: const Text(
                   'Varlık Ekle',

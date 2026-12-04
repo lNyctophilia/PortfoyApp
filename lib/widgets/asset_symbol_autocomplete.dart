@@ -502,108 +502,104 @@ class _AssetSymbolAutocompleteState extends State<AssetSymbolAutocomplete> {
       groupId: _tapRegionGroupId,
       child: CompositedTransformTarget(
         link: _layerLink,
-        child: Stack(
-          alignment: Alignment.centerLeft,
-          children: [
-            TextFormField(
-              controller: widget.controller,
-              focusNode: _focusNode,
-              textCapitalization: TextCapitalization.characters,
-              onChanged: widget.onChanged,
-              style: TextStyle(
-                color: showInlineName
-                    ? Colors.transparent
-                    : AppColors.textPrimary,
-                fontWeight: FontWeight.w700,
-                fontSize: 14,
-              ),
-              decoration: InputDecoration(
-                labelText: widget.labelText,
-                hintText: widget.hintText ?? 'Varlık ara...',
-                prefixIcon:
-                    widget.prefixIcon ??
-                    (isEmpty
-                        ? const Icon(
-                            Icons.search_rounded,
-                            size: 18,
-                            color: AppColors.textHint,
+        child: LayoutBuilder(
+          builder: (context, constraints) => TextFormField(
+            controller: widget.controller,
+            focusNode: _focusNode,
+            textCapitalization: TextCapitalization.characters,
+            onChanged: widget.onChanged,
+            style: TextStyle(
+              color: showInlineName
+                  ? Colors.transparent
+                  : AppColors.textPrimary,
+              fontWeight: FontWeight.w700,
+              fontSize: 14,
+            ),
+            decoration: InputDecoration(
+              labelText: widget.labelText,
+              hintText: widget.hintText ?? 'Varlık ara...',
+              prefixIcon: showInlineName
+                  ? GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _focusNode.requestFocus(),
+                      child: SizedBox(
+                        width: math.max(0, constraints.maxWidth - 64),
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 14),
+                          child: Row(
+                            children: [
+                              Text(
+                                widget.controller.text.trim(),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  widget.assetName!.trim(),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.normal,
+                                    color: AppColors.textSecondary.withValues(
+                                      alpha: 0.8,
+                                    ),
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
+                  : widget.prefixIcon ??
+                        (isEmpty
+                            ? const Icon(
+                                Icons.search_rounded,
+                                size: 18,
+                                color: AppColors.textHint,
+                              )
+                            : null),
+              suffixIcon: widget.isLoading
+                  ? const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppTheme.primary,
+                        ),
+                      ),
+                    )
+                  : (widget.showRefreshButton && widget.onFetchManual != null)
+                  ? IconButton(
+                      tooltip: 'Otomatik Fiyat & Bilgi Getir',
+                      icon: const Icon(Icons.sync_rounded, size: 20),
+                      onPressed: widget.onFetchManual,
+                    )
+                  : (!isEmpty
+                        ? IconButton(
+                            tooltip: 'Temizle',
+                            icon: const Icon(
+                              Icons.close_rounded,
+                              size: 16,
+                              color: AppColors.textHint,
+                            ),
+                            onPressed: () {
+                              widget.controller.clear();
+                              widget.onChanged?.call('');
+                              setState(() {});
+                            },
                           )
                         : null),
-                suffixIcon: widget.isLoading
-                    ? const Padding(
-                        padding: EdgeInsets.all(12),
-                        child: SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: AppTheme.primary,
-                          ),
-                        ),
-                      )
-                    : (widget.showRefreshButton && widget.onFetchManual != null)
-                    ? IconButton(
-                        tooltip: 'Otomatik Fiyat & Bilgi Getir',
-                        icon: const Icon(Icons.sync_rounded, size: 20),
-                        onPressed: widget.onFetchManual,
-                      )
-                    : (!isEmpty
-                          ? IconButton(
-                              tooltip: 'Temizle',
-                              icon: const Icon(
-                                Icons.close_rounded,
-                                size: 16,
-                                color: AppColors.textHint,
-                              ),
-                              onPressed: () {
-                                widget.controller.clear();
-                                widget.onChanged?.call('');
-                                setState(() {});
-                              },
-                            )
-                          : null),
-              ),
-              validator: widget.validator,
             ),
-            if (showInlineName)
-              Positioned(
-                left: 14,
-                right: 42,
-                top: 0,
-                bottom: 0,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => _focusNode.requestFocus(),
-                  child: Row(
-                    children: [
-                      Text(
-                        widget.controller.text.trim(),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          widget.assetName!.trim(),
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.normal,
-                            color: AppColors.textSecondary.withValues(
-                              alpha: 0.8,
-                            ),
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
+            validator: widget.validator,
+          ),
         ),
       ),
     );

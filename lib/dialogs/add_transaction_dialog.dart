@@ -1491,7 +1491,7 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
       children: [
         // Sembol ve Akıllı İsim Gösterimi
         Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
               padding: const EdgeInsets.only(right: 10),
@@ -1607,6 +1607,9 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                   final val = _parseVal(v);
                   if (val <= 0) return '0\'dan büyük olmalı';
                   if (val > 100) return 'Maksimum %100 olabilir';
+                  if (val > _remainingAllocation + 0.000000001) {
+                    return 'Toplam pay %100’ü aşamaz';
+                  }
                   return null;
                 },
               ),
@@ -1626,7 +1629,7 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                 borderRadius: BorderRadius.circular(8),
                 onTap: () {
                   final cur = _parseVal(_alisAllocationController.text);
-                  final next = (cur + pct).clamp(0.0, 100.0);
+                  final next = (cur + pct).clamp(0.0, _remainingAllocation);
                   setState(() {
                     _alisAllocationController.text = _formatNumber(next);
                   });
@@ -2048,7 +2051,7 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                   Expanded(
                     child: Text(
                       widget.portfolio.isDebt
-                          ? 'Portföyden ödenecek borcu seçin...'
+                          ? 'Borç Seç'
                           : 'Portföyden satılacak varlığı seçin...',
                       style: const TextStyle(
                         fontSize: 13,

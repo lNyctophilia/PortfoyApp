@@ -33,6 +33,17 @@ class Portfolio {
   double get totalAllocationPercent =>
       assets.fold(0.0, (sum, a) => sum + a.targetAllocationPercent);
 
+  bool get hasRemainingModelAllocation =>
+      assets.fold<double>(
+        0,
+        (sum, asset) =>
+            sum +
+            (asset.targetAllocationPercent > 0
+                ? asset.targetAllocationPercent
+                : asset.quantity),
+      ) <
+      100 - 0.000000001;
+
   int get assetCount => assets.length;
 
   int get fundCount =>

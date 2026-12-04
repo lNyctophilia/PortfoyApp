@@ -240,12 +240,15 @@ void main() {
           body: AddTransactionDialog(
             portfolio: portfolio,
             initialType: TransactionType.satis,
-            initialAsset: item,
             onSave: (transaction, _) => saved = transaction,
           ),
         ),
       ),
     );
+    await tester.tap(find.text('Borç Seç'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kart'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextFormField, 'Adet'), '100');
     final save = find.text('Ödemeyi Kaydet');
     await tester.ensureVisible(save);
@@ -355,6 +358,29 @@ void main() {
           );
         }
       }
+      final undo = find.byIcon(Icons.undo_rounded);
+      Size badgeSize(String label) => tester.getSize(
+        find
+            .ancestor(of: find.text(label), matching: find.byType(Container))
+            .first,
+      );
+      expect(badgeSize('Borç'), badgeSize('Ödeme'));
+      expect(undo, findsOneWidget);
+      await tester.ensureVisible(undo);
+      await tester.tap(undo);
+      await tester.pumpAndSettle();
+      final confirmUndo = find.widgetWithText(ElevatedButton, 'Geri Al');
+      expect(confirmUndo.hitTestable(), findsOneWidget);
+      expect(provider.rawPortfolios.first.transactions, hasLength(2));
+      await tester.tap(find.text('İptal'));
+      await tester.pumpAndSettle();
+      expect(provider.rawPortfolios.first.transactions, hasLength(2));
+      await tester.tap(undo);
+      await tester.pumpAndSettle();
+      await tester.tap(confirmUndo);
+      await tester.pumpAndSettle();
+      expect(provider.rawPortfolios.first.transactions, hasLength(1));
+      expect(find.byType(AlertDialog), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }

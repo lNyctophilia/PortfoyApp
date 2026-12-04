@@ -269,10 +269,47 @@ class _DebtDetailViewState extends State<DebtDetailView> {
             isMobile: widget.isMobile,
             isDebt: true,
             onUndo: tx.id == _latestTransactionId(portfolio.transactions, tx)
-                ? () => widget.provider.deleteTransaction(portfolio.id, tx.id)
+                ? () => _confirmUndoTransaction(portfolio, tx)
                 : null,
           ),
       ],
+    );
+  }
+
+  Future<void> _confirmUndoTransaction(
+    Portfolio portfolio,
+    PortfolioTransaction transaction,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('İşlemi Geri Al'),
+        content: Text(
+          transaction.type == TransactionType.satis
+              ? '${transaction.name} ödemesi geri alınacak ve ödenen miktar borca geri eklenecektir.'
+              : '${transaction.name} borç kaydı geri alınacak ve alınan miktar borçtan düşülecektir.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('İptal'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.warning,
+              foregroundColor: AppTheme.background,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Geri Al'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await widget.provider.deleteTransaction(
+      portfolio.id,
+      transaction.id,
+      reverseHoldings: true,
     );
   }
 

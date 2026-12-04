@@ -20,10 +20,10 @@ class PortfolioTransactionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) =>
-        _buildTile(compact: isMobile || constraints.maxWidth < 720),
+        _buildTile(context, compact: isMobile || constraints.maxWidth < 720),
   );
 
-  Widget _buildTile({required bool compact}) {
+  Widget _buildTile(BuildContext context, {required bool compact}) {
     final quantity = isDebt
         ? tx.quantity
               .toStringAsFixed(4)
@@ -37,6 +37,23 @@ class PortfolioTransactionTile extends StatelessWidget {
         ? AppTheme.loss
         : AppTheme.profit;
 
+    final badgeStyle = TextStyle(
+      fontSize: 11,
+      fontWeight: FontWeight.w700,
+      color: typeColor,
+    );
+    final debtLabelPainter = isDebt
+        ? (TextPainter(
+            text: TextSpan(
+              text: 'Ödeme',
+              style: DefaultTextStyle.of(context).style.merge(badgeStyle),
+            ),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout())
+        : null;
+    final debtBadgeWidth = debtLabelPainter?.width;
+    debtLabelPainter?.dispose();
     final typeBadge = Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
@@ -46,6 +63,7 @@ class PortfolioTransactionTile extends StatelessWidget {
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
             isDebt
@@ -59,12 +77,12 @@ class PortfolioTransactionTile extends StatelessWidget {
             color: typeColor,
           ),
           const SizedBox(width: 4),
-          Text(
-            isDebt ? (isSatis ? 'Ödeme' : 'Borç') : tx.type.label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: typeColor,
+          SizedBox(
+            width: debtBadgeWidth?.ceilToDouble(),
+            child: Text(
+              isDebt ? (isSatis ? 'Ödeme' : 'Borç') : tx.type.label,
+              style: badgeStyle,
+              textAlign: TextAlign.center,
             ),
           ),
         ],

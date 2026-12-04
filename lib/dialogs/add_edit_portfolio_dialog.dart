@@ -62,7 +62,6 @@ class _AddEditPortfolioDialogState extends State<AddEditPortfolioDialog> {
 
   Widget _buildTypeCard({
     required String title,
-    required String subtitle,
     required IconData icon,
     required bool isSelected,
     required VoidCallback onTap,
@@ -82,43 +81,28 @@ class _AddEditPortfolioDialogState extends State<AddEditPortfolioDialog> {
             width: isSelected ? 1.5 : 1,
           ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Row(
-              children: [
-                Icon(
-                  icon,
-                  size: 16,
+            Icon(
+              icon,
+              size: 16,
+              color: isSelected ? AppTheme.primaryLight : AppTheme.textMuted,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
                   color: isSelected
                       ? AppTheme.primaryLight
-                      : AppTheme.textMuted,
+                      : AppTheme.textPrimary,
                 ),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: isSelected
-                          ? FontWeight.w700
-                          : FontWeight.w600,
-                      color: isSelected
-                          ? AppTheme.primaryLight
-                          : AppTheme.textPrimary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 3),
-            Text(
-              subtitle,
-              style: const TextStyle(fontSize: 10, color: AppTheme.textMuted),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),
@@ -156,7 +140,6 @@ class _AddEditPortfolioDialogState extends State<AddEditPortfolioDialog> {
               final cards = [
                 _buildTypeCard(
                   title: 'Canlı Portföy',
-                  subtitle: 'Alış/Satış & K/Z',
                   icon: Icons.account_balance_wallet_outlined,
                   isSelected: !_isModel && !_isDebt,
                   onTap: () => setState(() {
@@ -166,7 +149,6 @@ class _AddEditPortfolioDialogState extends State<AddEditPortfolioDialog> {
                 ),
                 _buildTypeCard(
                   title: 'Model Portföy',
-                  subtitle: 'Yüzdelik & Backtest',
                   icon: Icons.auto_graph_rounded,
                   isSelected: _isModel,
                   onTap: () => setState(() {
@@ -176,7 +158,6 @@ class _AddEditPortfolioDialogState extends State<AddEditPortfolioDialog> {
                 ),
                 _buildTypeCard(
                   title: 'Borç Takip',
-                  subtitle: 'Borç Ekle & Öde',
                   icon: Icons.receipt_long_outlined,
                   isSelected: _isDebt,
                   onTap: () => setState(() {
@@ -228,7 +209,7 @@ class _AddEditPortfolioDialogState extends State<AddEditPortfolioDialog> {
           controller: _descController,
           maxLines: 2,
           decoration: const InputDecoration(
-            labelText: 'Açıklama (Opsiyonel)',
+            labelText: 'Açıklama',
             prefixIcon: Icon(Icons.notes_rounded),
           ),
         ),

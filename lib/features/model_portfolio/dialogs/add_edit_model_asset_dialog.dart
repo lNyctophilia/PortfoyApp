@@ -332,6 +332,9 @@ class _AddEditModelAssetDialogState extends State<AddEditModelAssetDialog> {
                       if (val == null || val <= 0 || val > 100) {
                         return 'Geçerli bir yüzde girin (1-100)';
                       }
+                      if (val > _remainingAllocation + 0.000000001) {
+                        return 'Toplam pay %100’ü aşamaz';
+                      }
                       return null;
                     },
                   ),
