@@ -1,4 +1,7 @@
 import '../../../models/portfolio.dart';
+import '../../../models/portfolio_asset.dart';
+import '../../../models/return_mode.dart';
+import '../../../services/inflation_service.dart';
 import '../models/model_portfolio_analysis.dart';
 
 class ModelPortfolioService {
@@ -23,8 +26,25 @@ class ModelPortfolioService {
     return '$mName $year';
   }
 
+  static double nominalReturn(PortfolioAsset asset, double gross, ReturnCalculationMode mode) {
+    if (mode == ReturnCalculationMode.brut || gross <= 0) return gross;
+    return gross * (1 - asset.effectiveWithholdingTaxRate / 100);
+  }
+
+  static double? displayReturn(double nominal, ReturnCalculationMode mode, double? inflation) {
+    if (mode != ReturnCalculationMode.reel) return nominal;
+    if (inflation == null) return null;
+    return InflationService.calculateRealReturnPercent(
+      nominalReturnPercent: nominal,
+      inflationPercent: inflation,
+    );
+  }
+
   /// Model portföyün geriye dönük getirilerini (Backtest) ve aylık analizini hesaplar
-  static ModelPortfolioAnalysis analyze(Portfolio portfolio) {
+  static ModelPortfolioAnalysis analyze(Portfolio portfolio, {
+    ReturnCalculationMode mode = ReturnCalculationMode.brut,
+    PeriodInflationData? inflation,
+  }) {
     if (portfolio.assets.isEmpty) {
       return const ModelPortfolioAnalysis(
         averageMonthlyReturn: 0.0,
@@ -122,7 +142,7 @@ class ModelPortfolioService {
             break;
         }
 
-        weightedSum += (assetReturn * weight);
+        weightedSum += nominalReturn(asset, assetReturn, mode) * weight;
         effectiveWeight += weight;
       }
 
@@ -131,7 +151,10 @@ class ModelPortfolioService {
         // Herhangi bir varlığın bu döneme yetecek verisi yoksa bu dönem ve sonraki daha uzun dönemler gösterilmez
         break;
       }
-      periodReturns[period] = double.parse(ret.toStringAsFixed(2));
+      final adjusted = displayReturn(ret, mode, inflation?.rateForPeriod(period));
+      if (adjusted != null) {
+        periodReturns[period] = double.parse(adjusted.toStringAsFixed(2));
+      }
     }
 
     // -------------------------------------------------------------
@@ -189,7 +212,7 @@ class ModelPortfolioService {
           break;
         }
 
-        monthWeightedSum += (ret * weight);
+        monthWeightedSum += nominalReturn(asset, ret, mode) * weight;
         monthWeight += weight;
       }
 
@@ -199,11 +222,13 @@ class ModelPortfolioService {
       }
 
       final monthReturnVal = monthWeight > 0 ? (monthWeightedSum / monthWeight) : 0.0;
+      final adjusted = displayReturn(monthReturnVal, mode, inflation?.monthlyHistory[monthKey]);
+      if (adjusted == null) continue;
       monthlyHistory.add(
         ModelMonthReturn(
           monthKey: monthKey,
           monthLabel: monthLabel,
-          returnPercent: double.parse(monthReturnVal.toStringAsFixed(2)),
+          returnPercent: double.parse(adjusted.toStringAsFixed(2)),
           year: year,
           month: month,
         ),

@@ -1343,6 +1343,7 @@ class PortfolioProvider extends ChangeNotifier {
               threeYearlyChangePercent: info.threeYearlyChangePercent,
               fiveYearlyChangePercent: info.fiveYearlyChangePercent,
               earliestDate: info.earliestDate ?? asset.earliestDate,
+              withholdingTaxRate: livePortfolio.isModel ? info.withholdingTaxRate : null,
               monthlyReturns: info.monthlyReturns.isNotEmpty
                   ? info.monthlyReturns
                   : asset.monthlyReturns,
@@ -1419,6 +1420,7 @@ class PortfolioProvider extends ChangeNotifier {
               threeYearlyChangePercent: info.threeYearlyChangePercent,
               fiveYearlyChangePercent: info.fiveYearlyChangePercent,
               earliestDate: info.earliestDate ?? asset.earliestDate,
+              withholdingTaxRate: livePortfolio.isModel ? info.withholdingTaxRate : null,
               monthlyReturns: info.monthlyReturns.isNotEmpty
                   ? info.monthlyReturns
                   : asset.monthlyReturns,

@@ -1170,10 +1170,14 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
     bool isMobile, {
     double availableHeight = 500,
   }) {
-    final modelAnalysis = ModelPortfolioService.analyze(portfolio);
+    final modelAnalysis = ModelPortfolioService.analyze(
+      portfolio, mode: provider.returnMode, inflation: provider.periodInflation,
+    );
     final isFullAllocation = modelAnalysis.isAllocationComplete;
     final hasMonthlyData =
         isFullAllocation && modelAnalysis.monthlyHistory.isNotEmpty;
+    final worst = modelAnalysis.worstMonth;
+    final showWorst = hasMonthlyData && worst != null && worst.returnPercent < 0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1300,25 +1304,21 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                           textBaseline: TextBaseline.alphabetic,
                           children: [
                             Text(
-                              hasMonthlyData && modelAnalysis.worstMonth != null
-                                  ? Formatters.percent(
-                                      modelAnalysis.worstMonth!.returnPercent,
-                                    )
+                              showWorst
+                                  ? Formatters.percent(worst.returnPercent)
                                   : '-',
                               style: TextStyle(
-                                color: hasMonthlyData &&
-                                        modelAnalysis.worstMonth != null
+                                color: showWorst
                                     ? AppColors.danger
                                     : AppTheme.textMuted,
                                 fontSize: 20,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
-                            if (hasMonthlyData &&
-                                modelAnalysis.worstMonth != null) ...[
+                            if (showWorst) ...[
                               const SizedBox(width: 6),
                               Text(
-                                modelAnalysis.worstMonth!.monthLabel,
+                                worst.monthLabel,
                                 style: const TextStyle(
                                   color: AppTheme.textSecondary,
                                   fontSize: 12,
@@ -1804,7 +1804,8 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
             padding: EdgeInsets.only(top: 12, bottom: 8),
             child: Divider(color: AppTheme.borderSubtle, height: 1),
           ),
-          PeriodPerformanceRow.fromModelAsset(asset),
+          PeriodPerformanceRow.fromModelAsset(asset,
+            mode: provider.returnMode, periodInflation: provider.periodInflation),
         ],
       ),
     );

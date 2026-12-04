@@ -1122,10 +1122,8 @@ class MarketDataService {
     String? symbol,
   ]) {
     if (category != AssetCategory.fon) return 0.0;
-    final upper = name.toUpperCase();
-    if (upper.contains('HİSSE SENEDİ YOĞUN') ||
-        upper.contains('HİSSE YOĞUN') ||
-        upper.contains('HISSE SENEDI YOGUN') ||
+    final upper = normalizeSymbol(name.toLowerCase());
+    if (upper.contains('HISSE SENEDI YOGUN') ||
         upper.contains('HISSE YOGUN')) {
       return 0.0;
     }

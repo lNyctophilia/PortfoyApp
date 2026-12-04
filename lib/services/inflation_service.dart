@@ -58,6 +58,32 @@ class PeriodInflationData {
   final int latestYear;
   final int latestMonth;
 
+  final Map<String, double> monthlyHistory;
+
+  double? rateForPeriod(String period) {
+    switch (period) {
+      case '1G': return daily;
+      case '1H': return weekly;
+      case '1A': return monthly;
+      case '3A': return threeMonthly;
+      case '6A': return sixMonthly;
+      case '1Y': return yearly;
+    }
+    final months = const {'2Y': 24, '3Y': 36, '5Y': 60}[period];
+    if (months == null) return null;
+    double factor = 1;
+    for (int i = 0; i < months; i++) {
+      final date = DateTime(latestYear, latestMonth - i);
+      final rate = monthlyHistory[monthKey(date)];
+      if (rate == null) return null;
+      factor *= 1 + rate / 100;
+    }
+    return (factor - 1) * 100;
+  }
+
+  static String monthKey(DateTime date) =>
+      '${date.year}-${date.month.toString().padLeft(2, '0')}';
+
   const PeriodInflationData({
     required this.daily,
     required this.weekly,
@@ -65,11 +91,13 @@ class PeriodInflationData {
     required this.threeMonthly,
     required this.sixMonthly,
     required this.yearly,
+    this.monthlyHistory = const {},
     required this.latestYear,
     required this.latestMonth,
   });
 
   Map<String, dynamic> toJson() => {
+        'monthlyHistory': monthlyHistory,
         'daily': daily,
         'weekly': weekly,
         'monthly': monthly,
@@ -82,6 +110,8 @@ class PeriodInflationData {
 
   factory PeriodInflationData.fromJson(Map<String, dynamic> json) =>
       PeriodInflationData(
+        monthlyHistory: (json['monthlyHistory'] as Map<String, dynamic>? ?? {})
+            .map((key, value) => MapEntry(key, (value as num).toDouble())),
         daily: (json['daily'] as num).toDouble(),
         weekly: (json['weekly'] as num).toDouble(),
         monthly: (json['monthly'] as num).toDouble(),
@@ -487,7 +517,26 @@ class InflationService {
     final weeklyRate =
         double.parse((weeklyRateDecimal * 100.0).toStringAsFixed(2));
 
+    final history = <String, double>{};
+    for (int i = 0; i < 60; i++) {
+      final end = DateTime(endYear, endMonth - i);
+      final start = DateTime(end.year, end.month - 1);
+      final key = PeriodInflationData.monthKey(end);
+      final previous = _fallbackTufeIndices['${start.year}-${start.month}'];
+      final current = _fallbackTufeIndices['${end.year}-${end.month}'];
+      if (i == 0 && info1M.isFromApi) {
+        history[key] = info1M.inflationRate;
+      } else if (previous != null && current != null) {
+        history[key] = (current / previous - 1) * 100;
+      } else {
+        final info = await fetchInflationRate(startYear: start.year,
+            startMonth: start.month, endYear: end.year, endMonth: end.month);
+        if (info.isFromApi) history[key] = info.inflationRate;
+      }
+    }
+
     final result = PeriodInflationData(
+      monthlyHistory: history,
       daily: dailyRate,
       weekly: weeklyRate,
       monthly: monthlyRate,

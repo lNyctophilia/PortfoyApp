@@ -283,7 +283,9 @@ class _PortfolioCardState extends State<PortfolioCard> {
                 ] else if (p.isModel) ...[
                   Builder(
                     builder: (context) {
-                      final modelAnalysis = ModelPortfolioService.analyze(p);
+                      final modelAnalysis = ModelPortfolioService.analyze(
+                        p, mode: provider.returnMode, inflation: provider.periodInflation,
+                      );
                       final hasOneYear = modelAnalysis.isAllocationComplete &&
                           modelAnalysis.periodReturns.containsKey('1Y');
                       final oneYearVal = hasOneYear

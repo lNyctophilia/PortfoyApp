@@ -144,6 +144,7 @@ class _AddEditModelAssetDialogState extends State<AddEditModelAssetDialog> {
       category: _selectedCategory,
       purchaseDate: autoPurchaseDate,
       purchasePrice: autoPurchasePrice,
+      withholdingTaxRate: info?.withholdingTaxRate,
       targetAllocationPercent: alloc,
       currentPrice: info?.currentPrice ?? widget.asset?.currentPrice ?? 1.0,
       iconUrl: _iconUrl ?? info?.iconUrl ?? widget.asset?.iconUrl,

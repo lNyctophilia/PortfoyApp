@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import '../features/model_portfolio/services/model_portfolio_service.dart';
 import '../models/portfolio.dart';
 import '../models/portfolio_asset.dart';
 import '../models/return_mode.dart';
@@ -318,16 +319,23 @@ class PeriodPerformanceRow extends StatelessWidget {
   factory PeriodPerformanceRow.fromModelAsset(
     PortfolioAsset asset, {
     bool compact = false,
+    ReturnCalculationMode mode = ReturnCalculationMode.brut,
+    PeriodInflationData? periodInflation,
   }) {
+    double? adjusted(String period, double gross) => ModelPortfolioService.displayReturn(
+      ModelPortfolioService.nominalReturn(asset, gross, mode),
+      mode, periodInflation?.rateForPeriod(period),
+    );
     return PeriodPerformanceRow(
       compact: compact,
+      mode: mode,
       showAllTime: false,
-      dailyPercent: asset.dailyChangePercent,
-      weeklyPercent: asset.weeklyChangePercent,
-      monthlyPercent: asset.monthlyChangePercent,
-      threeMonthlyPercent: asset.threeMonthlyChangePercent,
-      sixMonthlyPercent: asset.sixMonthlyChangePercent,
-      yearlyPercent: asset.yearlyChangePercent,
+      dailyPercent: adjusted('1G', asset.dailyChangePercent),
+      weeklyPercent: adjusted('1H', asset.weeklyChangePercent),
+      monthlyPercent: adjusted('1A', asset.monthlyChangePercent),
+      threeMonthlyPercent: adjusted('3A', asset.threeMonthlyChangePercent),
+      sixMonthlyPercent: adjusted('6A', asset.sixMonthlyChangePercent),
+      yearlyPercent: adjusted('1Y', asset.yearlyChangePercent),
     );
   }
 
@@ -338,6 +346,7 @@ class PeriodPerformanceRow extends StatelessWidget {
     final metricTiles = <Widget>[];
 
     void addPeriod(String title, double? percent, double? amount) {
+      if (!showAllTime && percent == null) return;
       metricTiles.add(
         _buildMetricTile(
           title: title,

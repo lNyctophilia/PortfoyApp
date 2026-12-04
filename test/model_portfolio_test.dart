@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:portfoy_app/models/asset_category.dart';
+import 'package:portfoy_app/models/return_mode.dart';
+import 'package:portfoy_app/services/inflation_service.dart';
+import 'package:portfoy_app/services/market_data_service.dart';
+import 'package:portfoy_app/widgets/period_performance_badge.dart';
 import 'package:portfoy_app/models/portfolio.dart';
 import 'package:portfoy_app/models/portfolio_asset.dart';
 import 'package:portfoy_app/providers/portfolio_provider.dart';
@@ -14,9 +18,57 @@ import 'package:portfoy_app/features/model_portfolio/widgets/model_period_perfor
 import 'package:portfoy_app/features/model_portfolio/widgets/model_portfolio_badge.dart';
 import 'package:portfoy_app/widgets/portfolio_card.dart';
 import 'package:portfoy_app/dialogs/add_transaction_dialog.dart';
+import 'package:portfoy_app/theme/app_theme.dart';
+import 'package:portfoy_app/utils/formatters.dart';
+
+class _DetailProvider extends PortfolioProvider {
+  _DetailProvider(this.portfolio);
+
+  final Portfolio portfolio;
+
+  @override
+  Portfolio? getPortfolioById(String id) =>
+      id == portfolio.id ? portfolio : null;
+}
 
 void main() {
   group('Model Portfolio Unit & Service Tests', () {
+    test('Model getirileri fon kazancına stopaj ve döneme ait TÜFE uygular', () {
+      for (final title in ['HİSSE SENEDİ YOĞUN FON', 'Hisse Senedi Yoğun Fon']) {
+        expect(MarketDataService.defaultWithholdingTaxRate(AssetCategory.fon, title), 0);
+      }
+      final fund = PortfolioAsset(
+        id: 'fund', name: 'Fon', symbol: 'ABC', category: AssetCategory.fon,
+        purchaseDate: DateTime(2020), purchasePrice: 1, quantity: 1,
+        currentPrice: 1, targetAllocationPercent: 50, withholdingTaxRate: 15,
+        monthlyChangePercent: 20, monthlyReturns: {'2024-02': 20, '2024-01': -10},
+      );
+      final stock = fund.copyWith(id: 'stock', category: AssetCategory.hisse,
+          monthlyChangePercent: 10, monthlyReturns: {'2024-02': 10, '2024-01': 0});
+      final portfolio = Portfolio(id: 'p', name: 'Model', createdAt: DateTime(2020),
+          isModel: true, assets: [fund, stock]);
+      const inflation = PeriodInflationData(daily: 0, weekly: 0, monthly: 10,
+          threeMonthly: 0, sixMonthly: 0, yearly: 0, latestYear: 2024,
+          latestMonth: 2, monthlyHistory: {'2024-02': 5, '2024-01': 2});
+      ModelPortfolioAnalysis analyze(ReturnCalculationMode mode) =>
+          ModelPortfolioService.analyze(portfolio, mode: mode, inflation: inflation);
+
+      expect(analyze(ReturnCalculationMode.brut).periodReturns['1A'], 15);
+      final net = analyze(ReturnCalculationMode.net);
+      expect(net.periodReturns['1A'], 13.5);
+      expect(net.monthlyHistory.last.returnPercent, -5);
+      final real = analyze(ReturnCalculationMode.reel);
+      expect(real.periodReturns['1A'], 3.18);
+      expect(real.bestMonth!.returnPercent, 8.10);
+      expect(real.worstMonth!.returnPercent, -6.86);
+      expect(real.averageMonthlyReturn, 0.62);
+      expect(real.periodReturns.containsKey('2Y'), isFalse);
+      expect(ModelPortfolioService.analyze(portfolio, mode: ReturnCalculationMode.reel)
+          .periodReturns, isEmpty);
+      expect(PeriodPerformanceRow.fromModelAsset(fund, mode: ReturnCalculationMode.reel,
+          periodInflation: inflation).monthlyPercent, 6.36);
+    });
+
     test('Portfolio serialization and deserialization retains isModel flag and allocations', () {
       final asset = PortfolioAsset(
         id: 'a1',
@@ -260,6 +312,65 @@ void main() {
   });
 
   group('Model Portfolio Widget Tests', () {
+    for (final worstReturn in [-2.0, 0.0, 2.0]) {
+      testWidgets('top summary displays worst month for $worstReturn', (
+        tester,
+      ) async {
+        final portfolio = Portfolio(
+          id: 'model',
+          name: 'Model',
+          isModel: true,
+          createdAt: DateTime(2025),
+          assets: [
+            PortfolioAsset(
+              id: 'a',
+              name: 'Fon',
+              symbol: 'KUT',
+              iconUrl: 'assets/icons/kuveyt_turk.svg',
+              category: AssetCategory.fon,
+              purchaseDate: DateTime(2025),
+              purchasePrice: 10,
+              quantity: 1,
+              currentPrice: 10,
+              targetAllocationPercent: 100,
+              earliestDate: DateTime(2025),
+              monthlyReturns: {'2026-02': 5, '2026-01': worstReturn},
+            ),
+          ],
+        );
+        await tester.pumpWidget(
+          ChangeNotifierProvider<PortfolioProvider>(
+            create: (_) => _DetailProvider(portfolio),
+            child: MaterialApp(
+              home: PortfolioDetailDialog(
+                portfolioId: portfolio.id,
+                isFullScreen: true,
+              ),
+            ),
+          ),
+        );
+        final box = find
+            .ancestor(of: find.text('En Kötü Ay'), matching: find.byType(Column))
+            .first;
+        final values = tester
+            .widgetList<Text>(
+              find.descendant(of: box, matching: find.byType(Text)),
+            )
+            .toList();
+        expect(values.map((text) => text.data), [
+          'En Kötü Ay',
+          if (worstReturn < 0) ...[
+            Formatters.percent(worstReturn),
+            ModelPortfolioService.getMonthLabel(2026, 1),
+          ] else
+            '-',
+        ]);
+        if (worstReturn >= 0) {
+          expect(values.last.style?.color, AppTheme.textMuted);
+        }
+      });
+    }
+
     testWidgets('AddEditPortfolioDialog offers Canlı Portföy and Model Portföy selection',
         (WidgetTester tester) async {
       bool? savedModelType;
