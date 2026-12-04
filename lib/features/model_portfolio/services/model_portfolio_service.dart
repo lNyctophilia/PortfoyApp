@@ -1,5 +1,4 @@
 import '../../../models/portfolio.dart';
-import '../../../models/portfolio_asset.dart';
 import '../models/model_portfolio_analysis.dart';
 
 class ModelPortfolioService {
@@ -37,9 +36,17 @@ class ModelPortfolioService {
     final totalPortfolioVal = portfolio.totalValue > 0
         ? portfolio.totalValue
         : portfolio.totalCost;
-    final totalAllocation = portfolio.totalAllocationPercent > 0
-        ? portfolio.totalAllocationPercent
-        : 100.0;
+    final totalAllocation = portfolio.totalAllocationPercent;
+    final isAllocationComplete =
+        totalAllocation >= 99.0 && totalAllocation <= 100.0 + 0.001;
+
+    if (!isAllocationComplete) {
+      return ModelPortfolioAnalysis(
+        averageMonthlyReturn: 0.0,
+        isAllocationComplete: false,
+        totalAllocationPercent: totalAllocation,
+      );
+    }
 
     // -------------------------------------------------------------
     // 1. DÖNEMSEL GETİRİLER VE VERİ SINIRI KONTROLÜ
@@ -119,10 +126,11 @@ class ModelPortfolioService {
       }
 
       final ret = effectiveWeight > 0 ? (weightedSum / effectiveWeight) : 0.0;
-      periodReturns[period] = double.parse(ret.toStringAsFixed(2));
       if (missingInPeriod.isNotEmpty) {
-        periodMissingAssets[period] = missingInPeriod;
+        // Herhangi bir varlığın bu döneme yetecek verisi yoksa bu dönem ve sonraki daha uzun dönemler gösterilmez
+        break;
       }
+      periodReturns[period] = double.parse(ret.toStringAsFixed(2));
     }
 
     // -------------------------------------------------------------
@@ -148,7 +156,6 @@ class ModelPortfolioService {
     final sortedMonthKeys = allMonthKeys.toList()..sort((a, b) => b.compareTo(a));
 
     final List<ModelMonthReturn> monthlyHistory = [];
-    final Set<String> warnedAssetIds = {};
 
     for (final monthKey in sortedMonthKeys) {
       final parts = monthKey.split('-');
@@ -159,7 +166,7 @@ class ModelPortfolioService {
 
       double monthWeightedSum = 0.0;
       double monthWeight = 0.0;
-      final List<String> warnedInThisMonth = [];
+      bool hasMissingAssetForMonth = false;
 
       for (final asset in assets) {
         final weight = hasExplicitTargets
@@ -171,22 +178,22 @@ class ModelPortfolioService {
         final hasReturnForMonth = asset.monthlyReturns.containsKey(monthKey);
         final ret = asset.monthlyReturns[monthKey] ?? 0.0;
 
-        if (hasReturnForMonth) {
-          monthWeightedSum += (ret * weight);
-          monthWeight += weight;
-        }
-
-        // Varlığın max tarihi kontrolü (geçmişe doğru giderken ilk aşıldığı ayda uyarı ver)
         final isDataExceeded = (asset.earliestDate != null &&
                 asset.earliestDate!.isAfter(monthStart)) ||
-            (!hasReturnForMonth && asset.monthlyReturns.isNotEmpty);
+            !hasReturnForMonth;
 
         if (isDataExceeded) {
-          if (!warnedAssetIds.contains(asset.id)) {
-            warnedInThisMonth.add(asset.symbol.isNotEmpty ? asset.symbol : asset.name);
-            warnedAssetIds.add(asset.id);
-          }
+          hasMissingAssetForMonth = true;
+          break;
         }
+
+        monthWeightedSum += (ret * weight);
+        monthWeight += weight;
+      }
+
+      // Herhangi bir varlığın verisi bu aya yetmiyorsa bu ay ve daha eski aylar analizden çıkarılır
+      if (hasMissingAssetForMonth) {
+        break;
       }
 
       final monthReturnVal = monthWeight > 0 ? (monthWeightedSum / monthWeight) : 0.0;
@@ -195,7 +202,6 @@ class ModelPortfolioService {
           monthKey: monthKey,
           monthLabel: monthLabel,
           returnPercent: double.parse(monthReturnVal.toStringAsFixed(2)),
-          warnedAssetNames: warnedInThisMonth,
           year: year,
           month: month,
         ),
@@ -230,6 +236,8 @@ class ModelPortfolioService {
       monthlyHistory: monthlyHistory,
       periodReturns: periodReturns,
       periodMissingAssets: periodMissingAssets,
+      isAllocationComplete: true,
+      totalAllocationPercent: totalAllocation,
     );
   }
 }

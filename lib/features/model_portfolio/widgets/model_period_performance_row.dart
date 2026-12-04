@@ -29,15 +29,58 @@ class ModelPeriodPerformanceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final visiblePeriods = periods
+        .where((p) => analysis.periodReturns.containsKey(p))
+        .toList();
+
+    if (!analysis.isAllocationComplete || visiblePeriods.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(
+          horizontal: 10,
+          vertical: compact ? 6 : 8,
+        ),
+        decoration: BoxDecoration(
+          color: AppTheme.surfaceElevated.withValues(alpha: 0.6),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AppTheme.borderSubtle),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.info_outline_rounded,
+              size: 13,
+              color: AppTheme.textMuted,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                !analysis.isAllocationComplete
+                    ? 'Veri yok — hedef dağılım en az %99 olmalı'
+                    : 'Dönemsel getiri verisi bulunamadı',
+                style: const TextStyle(
+                  color: AppTheme.textMuted,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final totalWidth = constraints.maxWidth;
-        // 9 kutucuk için minimum genişlik ihtiyacı
-        final neededWidth = periods.length * 62.0;
+        // Kutucuklar için minimum genişlik ihtiyacı
+        final neededWidth = visiblePeriods.length * 62.0;
 
         if (totalWidth >= neededWidth) {
           return Row(
-            children: periods.map((p) {
+            children: visiblePeriods.map((p) {
               return Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -50,6 +93,7 @@ class ModelPeriodPerformanceRow extends StatelessWidget {
 
         return _ScrollableModelPeriodStrip(
           analysis: analysis,
+          visiblePeriods: visiblePeriods,
           compact: compact,
         );
       },
@@ -60,10 +104,8 @@ class ModelPeriodPerformanceRow extends StatelessWidget {
     final val = analysis.periodReturns[period] ?? 0.0;
     final isProfit = val >= 0;
     final color = isProfit ? AppColors.success : AppColors.danger;
-    final missing = analysis.getMissingAssetsForPeriod(period);
-    final hasWarning = missing.isNotEmpty;
 
-    final tile = Container(
+    return Container(
       padding: EdgeInsets.symmetric(
         horizontal: compact ? 4 : 6,
         vertical: compact ? 4 : 6,
@@ -71,38 +113,19 @@ class ModelPeriodPerformanceRow extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppTheme.surfaceElevated,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: hasWarning
-              ? AppColors.warning.withValues(alpha: 0.5)
-              : AppTheme.borderSubtle,
-          width: hasWarning ? 1.2 : 1,
-        ),
+        border: Border.all(color: AppTheme.borderSubtle),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                period,
-                style: const TextStyle(
-                  color: AppTheme.textMuted,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              if (hasWarning) ...[
-                const SizedBox(width: 2),
-                const Icon(
-                  Icons.warning_amber_rounded,
-                  size: 11,
-                  color: AppColors.warning,
-                ),
-              ],
-            ],
+          Text(
+            period,
+            style: const TextStyle(
+              color: AppTheme.textMuted,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           const SizedBox(height: 2),
           FittedBox(
@@ -119,25 +142,17 @@ class ModelPeriodPerformanceRow extends StatelessWidget {
         ],
       ),
     );
-
-    if (hasWarning) {
-      return Tooltip(
-        message: 'Bu dönemin tamamını kapsamayan varlıklar: ${missing.join(', ')}',
-        waitDuration: const Duration(milliseconds: 200),
-        child: tile,
-      );
-    }
-
-    return tile;
   }
 }
 
 class _ScrollableModelPeriodStrip extends StatefulWidget {
   final ModelPortfolioAnalysis analysis;
+  final List<String> visiblePeriods;
   final bool compact;
 
   const _ScrollableModelPeriodStrip({
     required this.analysis,
+    required this.visiblePeriods,
     required this.compact,
   });
 
@@ -172,14 +187,12 @@ class _ScrollableModelPeriodStripState
         physics: const BouncingScrollPhysics(),
         child: Row(
           mainAxisSize: MainAxisSize.min,
-          children: ModelPeriodPerformanceRow.periods.map((p) {
+          children: widget.visiblePeriods.map((p) {
             final val = widget.analysis.periodReturns[p] ?? 0.0;
             final isProfit = val >= 0;
             final color = isProfit ? AppColors.success : AppColors.danger;
-            final missing = widget.analysis.getMissingAssetsForPeriod(p);
-            final hasWarning = missing.isNotEmpty;
 
-            final tile = Container(
+            return Container(
               constraints: const BoxConstraints(minWidth: 58),
               margin: const EdgeInsets.only(right: 6),
               padding: EdgeInsets.symmetric(
@@ -189,38 +202,19 @@ class _ScrollableModelPeriodStripState
               decoration: BoxDecoration(
                 color: AppTheme.surfaceElevated,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: hasWarning
-                      ? AppColors.warning.withValues(alpha: 0.5)
-                      : AppTheme.borderSubtle,
-                  width: hasWarning ? 1.2 : 1,
-                ),
+                border: Border.all(color: AppTheme.borderSubtle),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        p,
-                        style: const TextStyle(
-                          color: AppTheme.textMuted,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      if (hasWarning) ...[
-                        const SizedBox(width: 2),
-                        const Icon(
-                          Icons.warning_amber_rounded,
-                          size: 11,
-                          color: AppColors.warning,
-                        ),
-                      ],
-                    ],
+                  Text(
+                    p,
+                    style: const TextStyle(
+                      color: AppTheme.textMuted,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -234,16 +228,6 @@ class _ScrollableModelPeriodStripState
                 ],
               ),
             );
-
-            if (hasWarning) {
-              return Tooltip(
-                message:
-                    'Bu dönemin tamamını kapsamayan varlıklar: ${missing.join(', ')}',
-                waitDuration: const Duration(milliseconds: 200),
-                child: tile,
-              );
-            }
-            return tile;
           }).toList(),
         ),
       ),

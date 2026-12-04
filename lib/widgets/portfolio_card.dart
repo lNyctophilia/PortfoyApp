@@ -284,13 +284,21 @@ class _PortfolioCardState extends State<PortfolioCard> {
                   Builder(
                     builder: (context) {
                       final modelAnalysis = ModelPortfolioService.analyze(p);
-                      final oneYearVal =
-                          modelAnalysis.periodReturns['1Y'] ?? 0.0;
+                      final hasOneYear = modelAnalysis.isAllocationComplete &&
+                          modelAnalysis.periodReturns.containsKey('1Y');
+                      final oneYearVal = hasOneYear
+                          ? modelAnalysis.periodReturns['1Y']!
+                          : null;
+                      final hasMonthly = modelAnalysis.isAllocationComplete &&
+                          modelAnalysis.monthlyHistory.isNotEmpty;
                       final avgVal = modelAnalysis.averageMonthlyReturn;
-                      final isModelProfit = oneYearVal >= 0;
-                      final modelColor = isModelProfit
-                          ? AppTheme.profit
-                          : AppTheme.loss;
+                      final isModelProfit = (oneYearVal ?? 0.0) >= 0;
+                      final modelColor = oneYearVal == null
+                          ? AppTheme.textMuted
+                          : (isModelProfit ? AppTheme.profit : AppTheme.loss);
+                      final avgColor = !hasMonthly
+                          ? AppTheme.textMuted
+                          : (avgVal >= 0 ? AppTheme.profit : AppTheme.loss);
 
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -304,7 +312,7 @@ class _PortfolioCardState extends State<PortfolioCard> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     const Text(
-                                      '1 Yıllık Getiri (Backtest)',
+                                      '1 Yıllık Getiri',
                                       style: TextStyle(
                                         color: AppTheme.textMuted,
                                         fontSize: 11,
@@ -316,7 +324,9 @@ class _PortfolioCardState extends State<PortfolioCard> {
                                       fit: BoxFit.scaleDown,
                                       alignment: Alignment.centerLeft,
                                       child: Text(
-                                        Formatters.percent(oneYearVal),
+                                        oneYearVal != null
+                                            ? Formatters.percent(oneYearVal)
+                                            : '-',
                                         style: TextStyle(
                                           color: modelColor,
                                           fontSize: 21,
@@ -335,24 +345,24 @@ class _PortfolioCardState extends State<PortfolioCard> {
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: (avgVal >= 0
-                                      ? AppTheme.profitBg
-                                      : AppTheme.lossBg),
+                                  color: !hasMonthly
+                                      ? AppTheme.surfaceElevated
+                                      : (avgVal >= 0
+                                            ? AppTheme.profitBg
+                                            : AppTheme.lossBg),
                                   borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
-                                    color:
-                                        (avgVal >= 0
-                                                ? AppTheme.profit
-                                                : AppTheme.loss)
-                                            .withValues(alpha: 0.3),
+                                    color: !hasMonthly
+                                        ? AppTheme.borderSubtle
+                                        : avgColor.withValues(alpha: 0.3),
                                   ),
                                 ),
                                 child: Text(
-                                  'Ort. Aylık: ${Formatters.percent(avgVal)}',
+                                  hasMonthly
+                                      ? 'Ort. Aylık: ${Formatters.percent(avgVal)}'
+                                      : 'Ort. Aylık: -',
                                   style: TextStyle(
-                                    color: avgVal >= 0
-                                        ? AppTheme.profit
-                                        : AppTheme.loss,
+                                    color: avgColor,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                   ),

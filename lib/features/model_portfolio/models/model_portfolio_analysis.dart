@@ -31,6 +31,8 @@ class ModelPortfolioAnalysis {
   final List<ModelMonthReturn> monthlyHistory;
   final Map<String, double> periodReturns; // '1G', '1H', '1A', '3A', '6A', '1Y', '2Y', '3Y', '5Y'
   final Map<String, List<String>> periodMissingAssets; // Dönem bazlı veri sınırı aşılan varlıklar
+  final bool isAllocationComplete;
+  final double totalAllocationPercent;
 
   const ModelPortfolioAnalysis({
     required this.averageMonthlyReturn,
@@ -39,6 +41,8 @@ class ModelPortfolioAnalysis {
     this.monthlyHistory = const [],
     this.periodReturns = const {},
     this.periodMissingAssets = const {},
+    this.isAllocationComplete = false,
+    this.totalAllocationPercent = 0.0,
   });
 
   bool isPeriodExceeded(String period) =>

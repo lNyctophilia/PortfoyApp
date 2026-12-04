@@ -784,10 +784,16 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
     required IconData icon,
     required String label,
     bool compact = false,
+    bool enabled = true,
+    String? disabledTooltip,
   }) {
-    final isSelected = _selectedTab == index;
-    return InkWell(
-      onTap: () => setState(() => _selectedTab = index),
+    final isSelected = _selectedTab == index && enabled;
+    final fgColor = !enabled
+        ? AppTheme.textMuted.withValues(alpha: 0.5)
+        : (isSelected ? AppTheme.primaryLight : AppTheme.textSecondary);
+
+    final button = InkWell(
+      onTap: enabled ? () => setState(() => _selectedTab = index) : null,
       borderRadius: BorderRadius.circular(8),
       child: Container(
         padding: EdgeInsets.symmetric(
@@ -806,11 +812,9 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              icon,
+              enabled ? icon : Icons.lock_outline_rounded,
               size: 16,
-              color: isSelected
-                  ? AppTheme.primaryLight
-                  : AppTheme.textSecondary,
+              color: fgColor,
             ),
             const SizedBox(width: 6),
             Flexible(
@@ -818,9 +822,7 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                 label,
                 style: TextStyle(
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected
-                      ? AppTheme.primaryLight
-                      : AppTheme.textSecondary,
+                  color: fgColor,
                   fontSize: compact ? 12 : 13,
                 ),
                 maxLines: 1,
@@ -831,6 +833,14 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
         ),
       ),
     );
+
+    if (!enabled && disabledTooltip != null) {
+      return Tooltip(
+        message: disabledTooltip,
+        child: button,
+      );
+    }
+    return button;
   }
 
   Widget _buildAssetsTab(
@@ -1162,7 +1172,9 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
   }) {
     final modelAnalysis = ModelPortfolioService.analyze(portfolio);
     final totalAlloc = portfolio.totalAllocationPercent;
-    final isFullAllocation = (totalAlloc - 100.0).abs() < 0.1;
+    final isFullAllocation = modelAnalysis.isAllocationComplete;
+    final hasMonthlyData =
+        isFullAllocation && modelAnalysis.monthlyHistory.isNotEmpty;
     final allocColor = isFullAllocation
         ? AppColors.success
         : (totalAlloc > 100 ? AppColors.danger : AppColors.warning);
@@ -1170,7 +1182,7 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // ÖZET KART (BACKTEST & MODEL METRİKLERİ)
+        // ÖZET KART (MODEL METRİKLERİ)
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
@@ -1199,13 +1211,17 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
                         child: Text(
-                          Formatters.percent(
-                            modelAnalysis.averageMonthlyReturn,
-                          ),
+                          hasMonthlyData
+                              ? Formatters.percent(
+                                  modelAnalysis.averageMonthlyReturn,
+                                )
+                              : '-',
                           style: TextStyle(
-                            color: modelAnalysis.averageMonthlyReturn >= 0
-                                ? AppColors.success
-                                : AppColors.danger,
+                            color: !hasMonthlyData
+                                ? AppTheme.textMuted
+                                : (modelAnalysis.averageMonthlyReturn >= 0
+                                      ? AppColors.success
+                                      : AppColors.danger),
                             fontSize: 22,
                             fontWeight: FontWeight.w800,
                           ),
@@ -1229,13 +1245,16 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                       Row(
                         children: [
                           Text(
-                            modelAnalysis.bestMonth != null
+                            hasMonthlyData && modelAnalysis.bestMonth != null
                                 ? Formatters.percent(
                                     modelAnalysis.bestMonth!.returnPercent,
                                   )
                                 : '-',
-                            style: const TextStyle(
-                              color: AppColors.success,
+                            style: TextStyle(
+                              color: hasMonthlyData &&
+                                      modelAnalysis.bestMonth != null
+                                  ? AppColors.success
+                                  : AppTheme.textMuted,
                               fontSize: 14,
                               fontWeight: FontWeight.w800,
                             ),
@@ -1245,13 +1264,16 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                             style: TextStyle(color: AppTheme.textMuted),
                           ),
                           Text(
-                            modelAnalysis.worstMonth != null
+                            hasMonthlyData && modelAnalysis.worstMonth != null
                                 ? Formatters.percent(
                                     modelAnalysis.worstMonth!.returnPercent,
                                   )
                                 : '-',
-                            style: const TextStyle(
-                              color: AppColors.danger,
+                            style: TextStyle(
+                              color: hasMonthlyData &&
+                                      modelAnalysis.worstMonth != null
+                                  ? AppColors.danger
+                                  : AppTheme.textMuted,
                               fontSize: 14,
                               fontWeight: FontWeight.w800,
                             ),
@@ -1433,6 +1455,9 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                     icon: Icons.calendar_month_rounded,
                     label: 'Aylık Getiri Analizi',
                     compact: true,
+                    enabled: isFullAllocation,
+                    disabledTooltip:
+                        'Aylık analiz için hedef dağılım en az %99 olmalı',
                   ),
                 ),
               ],
@@ -1484,6 +1509,9 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                       index: 1,
                       icon: Icons.calendar_month_rounded,
                       label: 'Aylık Getiri Analizi',
+                      enabled: isFullAllocation,
+                      disabledTooltip:
+                          'Aylık analiz için hedef dağılım en az %99 olmalı',
                     ),
                   ],
                 ),
@@ -1513,7 +1541,7 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
         ],
         const SizedBox(height: 14),
 
-        _selectedTab == 0
+        (_selectedTab == 0 || !isFullAllocation)
             ? _buildModelAssetsTab(
                 portfolio,
                 filteredAssets,
@@ -1609,164 +1637,195 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
     final pct = asset.targetAllocationPercent > 0
         ? asset.targetAllocationPercent
         : (totalPortfolioVal > 0 ? (assetVal / totalPortfolioVal) * 100 : 0.0);
+    final cat = asset.category;
+    final displayPrice =
+        asset.currentPrice > 0 ? asset.currentPrice : asset.purchasePrice;
+
+    final symbolAndCategory = Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 6,
+      runSpacing: 4,
+      children: [
+        Text(
+          asset.symbol,
+          style: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: AppTheme.textPrimary,
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(
+            color: cat.color.withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Text(
+            cat.displayName,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: cat.color,
+            ),
+          ),
+        ),
+      ],
+    );
+
+    final priceAndAllocWidget = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          Formatters.currency(displayPrice),
+          style: const TextStyle(
+            fontSize: 13,
+            color: AppTheme.textSecondary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: AppColors.cityInner.withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: AppColors.cityInner.withValues(alpha: 0.35),
+            ),
+          ),
+          child: Text(
+            '%${pct.toStringAsFixed(1).replaceAll('.0', '')} Pay',
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: AppColors.cityInner,
+            ),
+          ),
+        ),
+      ],
+    );
+
+    final actionButtons = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          icon: const Icon(Icons.edit_outlined, size: 17),
+          color: AppTheme.textMuted,
+          tooltip: 'Düzenle',
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.all(6),
+          constraints: const BoxConstraints(),
+          onPressed: () =>
+              _openEditModelAsset(context, portfolio, asset, provider),
+        ),
+        const SizedBox(width: 2),
+        IconButton(
+          icon: const Icon(Icons.delete_outline_rounded, size: 17),
+          color: AppColors.danger.withValues(alpha: 0.8),
+          tooltip: 'Varlığı Sil',
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.all(6),
+          constraints: const BoxConstraints(),
+          onPressed: () =>
+              _confirmDeleteAsset(context, provider, portfolio.id, asset),
+        ),
+      ],
+    );
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppTheme.surfaceLight,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppTheme.borderSubtle),
       ),
       child: Column(
         children: [
-          Row(
-            children: [
-              AssetLogo(
-                iconUrl: asset.iconUrl,
-                symbol: asset.symbol,
-                category: asset.category,
-                size: 32,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          asset.symbol,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.textPrimary,
-                          ),
+          if (isMobile) ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                AssetLogo(
+                  iconUrl: asset.iconUrl,
+                  symbol: asset.symbol,
+                  name: asset.name,
+                  category: cat,
+                  size: 38,
+                  iconSize: 20,
+                  borderRadius: 10,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      symbolAndCategory,
+                      const SizedBox(height: 2),
+                      Text(
+                        asset.name,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppTheme.textSecondary,
                         ),
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 5,
-                            vertical: 1.5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppTheme.surfaceElevated,
-                            borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: AppTheme.borderSubtle),
-                          ),
-                          child: Text(
-                            asset.category.shortName,
-                            style: const TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.textMuted,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      asset.name,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.textSecondary,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-
-              // Pay Rozeti
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.cityInner.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: AppColors.cityInner.withValues(alpha: 0.35),
+                    ],
                   ),
                 ),
-                child: Text(
-                  '%${pct.toStringAsFixed(1).replaceAll('.0', '')} Pay',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.cityInner,
+                actionButtons,
+              ],
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: priceAndAllocWidget,
+            ),
+          ] else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                AssetLogo(
+                  iconUrl: asset.iconUrl,
+                  symbol: asset.symbol,
+                  name: asset.name,
+                  category: cat,
+                  size: 40,
+                  iconSize: 20,
+                  borderRadius: 11,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      symbolAndCategory,
+                      const SizedBox(height: 2),
+                      Text(
+                        asset.name,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppTheme.textSecondary,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
                 ),
-              ),
-              const SizedBox(width: 4),
-
-              // Düzenle
-              IconButton(
-                icon: const Icon(Icons.edit_outlined, size: 16),
-                color: AppTheme.textMuted,
-                tooltip: 'Düzenle',
-                onPressed: () =>
-                    _openEditModelAsset(context, portfolio, asset, provider),
-              ),
-
-              // Sil
-              IconButton(
-                icon: const Icon(Icons.delete_outline_rounded, size: 16),
-                color: AppColors.danger.withValues(alpha: 0.8),
-                tooltip: 'Varlığı Sil',
-                onPressed: () =>
-                    _confirmDeleteAsset(context, provider, portfolio.id, asset),
-              ),
-            ],
+                const SizedBox(width: 12),
+                priceAndAllocWidget,
+                const SizedBox(width: 8),
+                actionButtons,
+              ],
+            ),
+          const Padding(
+            padding: EdgeInsets.only(top: 12, bottom: 8),
+            child: Divider(color: AppTheme.borderSubtle, height: 1),
           ),
-          const SizedBox(height: 8),
-          const Divider(color: AppTheme.borderSubtle, height: 1),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Text(
-                'Fiyat: ${Formatters.currency(asset.currentPrice > 0 ? asset.currentPrice : asset.purchasePrice)}',
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: AppTheme.textMuted,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const Spacer(),
-              _buildMiniReturn('1G', asset.dailyChangePercent),
-              const SizedBox(width: 8),
-              _buildMiniReturn('1A', asset.monthlyChangePercent),
-              const SizedBox(width: 8),
-              _buildMiniReturn('1Y', asset.yearlyChangePercent),
-            ],
-          ),
+          PeriodPerformanceRow.fromModelAsset(asset),
         ],
       ),
-    );
-  }
-
-  Widget _buildMiniReturn(String label, double val) {
-    final isProfit = val >= 0;
-    final color = isProfit ? AppColors.success : AppColors.danger;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          '$label: ',
-          style: const TextStyle(fontSize: 10, color: AppTheme.textMuted),
-        ),
-        Text(
-          Formatters.percent(val),
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: color,
-          ),
-        ),
-      ],
     );
   }
 }

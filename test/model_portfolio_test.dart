@@ -181,37 +181,81 @@ void main() {
       expect(analysis.periodReturns['1G'], 3.0);
       // Haftalık: (%4 * 0.5) + (%6 * 0.5) = %5.0
       expect(analysis.periodReturns['1H'], 5.0);
-      // 1 Yıl hedefinde YENI hissesinin verisi 300 günlük olduğu için eksik listesinde olmalı
-      expect(analysis.isPeriodExceeded('1Y'), isTrue);
-      expect(analysis.getMissingAssetsForPeriod('1Y'), contains('YENI'));
+      // 1 Yıl hedefinde YENI hissesinin verisi 300 günlük olduğu için 1Y ve sonrası (2Y, 3Y, 5Y) görünmemeli
+      expect(analysis.periodReturns.containsKey('1Y'), isFalse);
+      expect(analysis.periodReturns.containsKey('2Y'), isFalse);
+      expect(analysis.periodReturns.containsKey('3Y'), isFalse);
+      expect(analysis.periodReturns.containsKey('5Y'), isFalse);
 
-      // 5 Yıl hedefinde YENI hissesi bulunmalı
-      expect(analysis.getMissingAssetsForPeriod('5Y'), contains('YENI'));
-      expect(analysis.getMissingAssetsForPeriod('5Y'), isNot(contains('KOKLU')));
-
-      // Aylık analiz kontrolleri
-      expect(analysis.monthlyHistory.isNotEmpty, isTrue);
+      // Aylık analiz kontrolleri: yalnızca her iki varlığın da verisi olan aylar (2026-10, 2026-09) olmalı
+      expect(analysis.monthlyHistory.length, 2);
       // Ekim 2026: (5*0.5 + 10*0.5) = 7.5%
       final oct = analysis.monthlyHistory.firstWhere((m) => m.monthKey == '2026-10');
       expect(oct.returnPercent, 7.5);
-      expect(oct.hasWarning, isFalse);
+      expect(analysis.monthlyHistory.any((m) => m.monthKey == '2026-08'), isFalse);
+      expect(analysis.monthlyHistory.any((m) => m.monthKey == '2026-07'), isFalse);
+      expect(analysis.monthlyHistory.any((m) => m.monthKey == '2026-06'), isFalse);
+    });
 
-      // 2026-08 ayında YENI hissesinin verisi bittiği için ilk kez uyarı vermeli!
-      final aug = analysis.monthlyHistory.firstWhere((m) => m.monthKey == '2026-08');
-      expect(aug.hasWarning, isTrue);
-      expect(aug.warnedAssetNames, contains('YENI'));
-      expect(aug.warningMessage, contains('YENI için bu tarihten öncesi veri bulunmuyor'));
+    test('ModelPortfolioService requires at least 99% allocation and allows 99-100%', () {
+      final now = DateTime.now();
+      final incomplete = Portfolio(
+        id: 'model_incomplete',
+        name: 'Eksik Model',
+        createdAt: now,
+        isModel: true,
+        assets: [
+          PortfolioAsset(
+            id: 'a1',
+            name: 'Varlık 1',
+            symbol: 'V1',
+            category: AssetCategory.hisse,
+            purchaseDate: now,
+            purchasePrice: 100,
+            quantity: 98,
+            currentPrice: 100,
+            yearlyChangePercent: 20,
+            targetAllocationPercent: 98.0,
+            monthlyReturns: {'2026-10': 5.0},
+          ),
+        ],
+      );
+      final incompleteAnalysis = ModelPortfolioService.analyze(incomplete);
+      expect(incompleteAnalysis.isAllocationComplete, isFalse);
+      expect(incompleteAnalysis.periodReturns, isEmpty);
+      expect(incompleteAnalysis.monthlyHistory, isEmpty);
 
-      // 2026-07 ve 2026-06 aylarında YENI hissesi tekrar uyarılmamalı!
-      final jul = analysis.monthlyHistory.firstWhere((m) => m.monthKey == '2026-07');
-      expect(jul.warnedAssetNames, isNot(contains('YENI')));
-
-      final jun = analysis.monthlyHistory.firstWhere((m) => m.monthKey == '2026-06');
-      expect(jun.warnedAssetNames, isNot(contains('YENI')));
+      final nearFull = Portfolio(
+        id: 'model_999',
+        name: 'Üçlü Model',
+        createdAt: now,
+        isModel: true,
+        assets: [
+          for (int i = 0; i < 3; i++)
+            PortfolioAsset(
+              id: 'a$i',
+              name: 'Varlık $i',
+              symbol: 'V$i',
+              category: AssetCategory.hisse,
+              purchaseDate: now,
+              purchasePrice: 100,
+              quantity: 33.3,
+              currentPrice: 100,
+              yearlyChangePercent: 30,
+              targetAllocationPercent: 33.3,
+              earliestDate: now.subtract(const Duration(days: 400)),
+              monthlyReturns: {'2026-10': 4.0},
+            ),
+        ],
+      );
+      final nearFullAnalysis = ModelPortfolioService.analyze(nearFull);
+      expect(nearFullAnalysis.isAllocationComplete, isTrue);
+      expect(nearFullAnalysis.periodReturns['1Y'], 30.0);
+      expect(nearFullAnalysis.monthlyHistory.length, 1);
 
       // İstatistikler: bestMonth, worstMonth, averageMonthlyReturn
-      expect(analysis.bestMonth != null, isTrue);
-      expect(analysis.worstMonth != null, isTrue);
+      expect(nearFullAnalysis.bestMonth != null, isTrue);
+      expect(nearFullAnalysis.worstMonth != null, isTrue);
     });
   });
 
@@ -293,7 +337,7 @@ void main() {
 
       expect(find.byType(ModelPortfolioBadge), findsOneWidget);
       expect(find.text('Model'), findsOneWidget);
-      expect(find.text('1 Yıllık Getiri (Backtest)'), findsOneWidget);
+      expect(find.text('1 Yıllık Getiri'), findsOneWidget);
       expect(find.byType(ModelPeriodPerformanceRow), findsOneWidget);
     });
 

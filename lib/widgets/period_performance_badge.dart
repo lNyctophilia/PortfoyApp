@@ -23,6 +23,7 @@ class PeriodPerformanceRow extends StatelessWidget {
   final double? allTimePercent;
   final double? allTimeAmount;
   final bool compact;
+  final bool showAllTime;
   final ReturnCalculationMode mode;
 
   const PeriodPerformanceRow({
@@ -42,6 +43,7 @@ class PeriodPerformanceRow extends StatelessWidget {
     this.allTimePercent,
     this.allTimeAmount,
     this.compact = false,
+    this.showAllTime = true,
     this.mode = ReturnCalculationMode.brut,
   });
 
@@ -313,6 +315,22 @@ class PeriodPerformanceRow extends StatelessWidget {
     );
   }
 
+  factory PeriodPerformanceRow.fromModelAsset(
+    PortfolioAsset asset, {
+    bool compact = false,
+  }) {
+    return PeriodPerformanceRow(
+      compact: compact,
+      showAllTime: false,
+      dailyPercent: asset.dailyChangePercent,
+      weeklyPercent: asset.weeklyChangePercent,
+      monthlyPercent: asset.monthlyChangePercent,
+      threeMonthlyPercent: asset.threeMonthlyChangePercent,
+      sixMonthlyPercent: asset.sixMonthlyChangePercent,
+      yearlyPercent: asset.yearlyChangePercent,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isMobile = MediaQuery.sizeOf(context).width < 720;
@@ -336,7 +354,9 @@ class PeriodPerformanceRow extends StatelessWidget {
     addPeriod('3A', threeMonthlyPercent, threeMonthlyAmount);
     addPeriod('6A', sixMonthlyPercent, sixMonthlyAmount);
     addPeriod('1Y', yearlyPercent, yearlyAmount);
-    addPeriod('Ömür Boyu', allTimePercent, allTimeAmount);
+    if (showAllTime) {
+      addPeriod('Ömür Boyu', allTimePercent, allTimeAmount);
+    }
 
     if (metricTiles.isEmpty) {
       return const SizedBox.shrink();
