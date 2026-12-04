@@ -1,3 +1,8 @@
+import 'package:portfoy_app/dialogs/add_transaction_dialog.dart';
+import 'package:portfoy_app/dialogs/portfolio_detail_dialog.dart';
+import 'package:portfoy_app/dialogs/widgets/transaction_sort_bar.dart';
+import 'package:portfoy_app/widgets/asset_symbol_autocomplete.dart';
+import 'package:provider/provider.dart';
 import 'package:portfoy_app/dialogs/asset_status_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,31 +52,34 @@ void main() {
     expect(Portfolio.fromJson(oldJson).isStandard, isTrue);
   });
 
-  test('visible debt reduces wallet value but leaves profit unchanged', () async {
-    final provider = PortfolioProvider();
-    await waitForLoad(provider);
-    final assets = Portfolio(
-      id: 'assets',
-      name: 'Yatırım',
-      createdAt: DateTime(2026, 1, 1),
-      assets: [asset('investment', 'Nakit', 1000, 2)],
-    );
-    final debt = Portfolio(
-      id: 'debt',
-      name: 'Borç',
-      createdAt: DateTime(2026, 1, 1),
-      assets: [asset('card', 'Kredi Kartı', 300, 1)],
-      isDebt: true,
-    );
-    provider.rawPortfolios.addAll([assets, debt]);
-    expect(provider.grandTotalDebt, 300);
-    expect(provider.displayGrandTotalValue, 1700);
-    expect(provider.displayGrandTotalProfit, 1000);
-    provider.rawPortfolios[1] = debt.copyWith(isVisible: false);
-    expect(provider.grandTotalDebt, 0);
-    expect(provider.displayGrandTotalValue, 2000);
-    expect(provider.displayGrandTotalProfit, 1000);
-  });
+  test(
+    'visible debt reduces wallet value but leaves profit unchanged',
+    () async {
+      final provider = PortfolioProvider();
+      await waitForLoad(provider);
+      final assets = Portfolio(
+        id: 'assets',
+        name: 'Yatırım',
+        createdAt: DateTime(2026, 1, 1),
+        assets: [asset('investment', 'Nakit', 1000, 2)],
+      );
+      final debt = Portfolio(
+        id: 'debt',
+        name: 'Borç',
+        createdAt: DateTime(2026, 1, 1),
+        assets: [asset('card', 'Kredi Kartı', 300, 1)],
+        isDebt: true,
+      );
+      provider.rawPortfolios.addAll([assets, debt]);
+      expect(provider.grandTotalDebt, 300);
+      expect(provider.displayGrandTotalValue, 1700);
+      expect(provider.displayGrandTotalProfit, 1000);
+      provider.rawPortfolios[1] = debt.copyWith(isVisible: false);
+      expect(provider.grandTotalDebt, 0);
+      expect(provider.displayGrandTotalValue, 2000);
+      expect(provider.displayGrandTotalProfit, 1000);
+    },
+  );
 
   test('named TRY debts remain separate through payment and undo', () async {
     final provider = PortfolioProvider();
@@ -186,7 +194,70 @@ void main() {
       expect(find.textContaining('K/Z'), findsNothing);
     },
   );
-  for (final width in [360.0, 1100.0]) {
+  testWidgets('existing TRY debt suggestions omit quantity and payment saves', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1100, 1000);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final item = asset('card', 'Kart', 370000, 1);
+    final portfolio = Portfolio(
+      id: 'd',
+      name: 'Borçlarım',
+      createdAt: DateTime(2026),
+      assets: [item],
+      isDebt: true,
+    );
+    PortfolioTransaction? saved;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AddTransactionDialog(
+            portfolio: portfolio,
+            onSave: (transaction, _) => saved = transaction,
+          ),
+        ),
+      ),
+    );
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AssetSymbolAutocomplete),
+        matching: find.byType(TextFormField),
+      ),
+      'Türk Lirası',
+    );
+    final suggestion = find.byIcon(Icons.north_west_rounded);
+    for (var i = 0; i < 30 && suggestion.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(suggestion, findsWidgets);
+    expect(find.textContaining('Mevcut:'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AddTransactionDialog(
+            portfolio: portfolio,
+            initialType: TransactionType.satis,
+            initialAsset: item,
+            onSave: (transaction, _) => saved = transaction,
+          ),
+        ),
+      ),
+    );
+    await tester.enterText(find.widgetWithText(TextFormField, 'Adet'), '100');
+    final save = find.text('Ödemeyi Kaydet');
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pump();
+    expect(saved?.type, TransactionType.satis);
+    expect(saved?.quantity, 100);
+    expect(saved?.assetId, item.id);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
+  for (final width in [360.0, 720.0, 1100.0]) {
     testWidgets('debt detail shows additions and payments at width $width', (
       tester,
     ) async {
@@ -227,12 +298,63 @@ void main() {
           ),
         ),
       );
-      expect(find.text('Borç Ekleme'), findsOneWidget);
+      expect(find.text('Borç'), findsOneWidget);
       await tester.tap(find.text('Ödeme Geçmişi'));
       await tester.pumpAndSettle();
       expect(find.text('Ödeme'), findsOneWidget);
       expect(find.text('0.1234'), findsOneWidget);
       expect(find.text('Kâr / Zarar'), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      final provider = PortfolioProvider();
+      await tester.pump();
+      provider.rawPortfolios.add(portfolio);
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: provider,
+          child: MaterialApp(
+            home: PortfolioDetailDialog(
+              portfolioId: portfolio.id,
+              isFullScreen: width < 720,
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Borç Takip'), findsNothing);
+      final search = find.byType(TextField);
+      final action = find.widgetWithText(ElevatedButton, 'Borç Al / Öde');
+      final history = find.text('İşlem Geçmişi');
+      expect(find.byType(TransactionSortBar), findsNothing);
+      final fieldRect = tester.getRect(search);
+      final actionRect = tester.getRect(action);
+      expect(actionRect.right, closeTo(fieldRect.right, 1));
+      if (width < 720) {
+        expect(actionRect.left, closeTo(fieldRect.left, 1));
+        expect(actionRect.top, greaterThan(tester.getBottomLeft(history).dy));
+      } else {
+        expect(actionRect.left, greaterThan(tester.getTopRight(history).dx));
+      }
+      await tester.tap(history);
+      await tester.pump();
+      expect(search, findsNothing);
+      final sort = find.byType(TransactionSortBar);
+      expect(sort, findsOneWidget);
+      if (width < 720) {
+        expect(tester.getTopLeft(sort).dy, greaterThan(actionRect.bottom));
+      } else {
+        expect(
+          tester.getTopLeft(sort).dx,
+          greaterThan(tester.getTopRight(history).dx),
+        );
+        expect(tester.getTopRight(sort).dx, lessThan(actionRect.left));
+        for (final title in ['Fiyat', 'Adet', 'Tutar']) {
+          final cells = find.text(title);
+          expect(
+            tester.getTopRight(cells.first).dx,
+            tester.getTopRight(cells.last).dx,
+          );
+        }
+      }
       expect(tester.takeException(), isNull);
     });
   }

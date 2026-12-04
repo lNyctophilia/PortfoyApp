@@ -30,7 +30,14 @@ class DebtDetailView extends StatefulWidget {
 
 class _DebtDetailViewState extends State<DebtDetailView> {
   int _tab = 0;
-  String _query = '';
+  final _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   TransactionSortCriterion _sort = TransactionSortCriterion.date;
   bool _ascending = false;
 
@@ -38,7 +45,7 @@ class _DebtDetailViewState extends State<DebtDetailView> {
   Widget build(BuildContext context) {
     final portfolio = widget.portfolio;
     final assets = portfolio.assets.where((asset) {
-      final query = _query.toLowerCase();
+      final query = _searchController.text.toLowerCase();
       return query.isEmpty ||
           asset.symbol.toLowerCase().contains(query) ||
           asset.name.toLowerCase().contains(query);
@@ -98,18 +105,37 @@ class _DebtDetailViewState extends State<DebtDetailView> {
         ] else
           Row(
             children: [
-              Expanded(child: _tabs(portfolio)),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    children: [
+                      _tabs(portfolio),
+                      if (_tab == 1 && portfolio.transactions.isNotEmpty) ...[
+                        const SizedBox(width: 14),
+                        _sortBar(),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
               const SizedBox(width: 12),
               _transactionButton(portfolio),
             ],
           ),
         const SizedBox(height: 14),
         if (_tab == 0) ...[
-          TextField(
-            onChanged: (value) => setState(() => _query = value),
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search_rounded),
-              hintText: 'Varlık / borç ara...',
+          SizedBox(
+            height: 40,
+            child: TextField(
+              controller: _searchController,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                contentPadding: EdgeInsets.symmetric(horizontal: 12),
+                prefixIcon: Icon(Icons.search, size: 18),
+                hintText: 'Varlık ara...',
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -147,32 +173,35 @@ class _DebtDetailViewState extends State<DebtDetailView> {
       border: Border.all(color: AppTheme.borderSubtle),
     ),
     child: Row(
+      mainAxisSize: widget.isMobile ? MainAxisSize.max : MainAxisSize.min,
       children: [
-        Expanded(
-          child: _tabButton(
-            0,
-            'Borçlar (${portfolio.assets.length})',
-            Icons.account_balance_wallet_outlined,
-          ),
+        _tabButton(
+          0,
+          'Borçlar (${portfolio.assets.length})',
+          Icons.account_balance_wallet_outlined,
         ),
         const SizedBox(width: 4),
-        Expanded(child: _tabButton(1, 'İşlem Geçmişi', Icons.history_rounded)),
+        _tabButton(1, 'İşlem Geçmişi', Icons.history_rounded),
       ],
     ),
   );
 
   Widget _tabButton(int index, String label, IconData icon) {
     final selected = _tab == index;
-    return InkWell(
+    final button = InkWell(
       onTap: () => setState(() => _tab = index),
       borderRadius: BorderRadius.circular(8),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        padding: EdgeInsets.symmetric(
+          horizontal: widget.isMobile ? 8 : 14,
+          vertical: 8,
+        ),
         decoration: BoxDecoration(
           color: selected ? AppColors.danger.withValues(alpha: 0.14) : null,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
+          mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
@@ -186,7 +215,7 @@ class _DebtDetailViewState extends State<DebtDetailView> {
                 label,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: widget.isMobile ? 12 : 13,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color: selected ? AppColors.danger : AppColors.textSecondary,
                 ),
@@ -196,6 +225,7 @@ class _DebtDetailViewState extends State<DebtDetailView> {
         ),
       ),
     );
+    return widget.isMobile ? Expanded(child: button) : button;
   }
 
   Widget _transactionButton(Portfolio portfolio, {bool stretch = false}) =>
@@ -214,7 +244,7 @@ class _DebtDetailViewState extends State<DebtDetailView> {
           ),
           icon: const Icon(Icons.swap_horiz_rounded, size: 18),
           label: const Text(
-            'Borç Ekle / Öde',
+            'Borç Al / Öde',
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
         ),
@@ -232,32 +262,28 @@ class _DebtDetailViewState extends State<DebtDetailView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-          alignment: Alignment.centerRight,
-          child: TransactionSortBar(
-            selectedCriterion: _sort,
-            isAscending: _ascending,
-            onCriterionChanged: (value) => setState(() => _sort = value),
-            onToggleDirection: () => setState(() => _ascending = !_ascending),
-            isMobile: widget.isMobile,
-            isDebtMode: true,
-          ),
-        ),
-        const SizedBox(height: 8),
+        if (widget.isMobile) _sortBar(),
         for (final tx in transactions)
-          LayoutBuilder(
-            builder: (context, constraints) => PortfolioTransactionTile(
-              tx: tx,
-              isMobile: constraints.maxWidth < 700,
-              isDebt: true,
-              onUndo: tx.id == _latestTransactionId(portfolio.transactions, tx)
-                  ? () => widget.provider.deleteTransaction(portfolio.id, tx.id)
-                  : null,
-            ),
+          PortfolioTransactionTile(
+            tx: tx,
+            isMobile: widget.isMobile,
+            isDebt: true,
+            onUndo: tx.id == _latestTransactionId(portfolio.transactions, tx)
+                ? () => widget.provider.deleteTransaction(portfolio.id, tx.id)
+                : null,
           ),
       ],
     );
   }
+
+  Widget _sortBar() => TransactionSortBar(
+    selectedCriterion: _sort,
+    isAscending: _ascending,
+    onCriterionChanged: (value) => setState(() => _sort = value),
+    onToggleDirection: () => setState(() => _ascending = !_ascending),
+    isMobile: widget.isMobile,
+    isDebtMode: true,
+  );
 
   String? _latestTransactionId(
     List<PortfolioTransaction> transactions,

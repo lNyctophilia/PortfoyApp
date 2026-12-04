@@ -20,8 +20,6 @@ class AssetSymbolAutocomplete extends StatefulWidget {
   final bool showRefreshButton;
   final String? assetName;
   final ValueChanged<String>? onChanged;
-  final Map<String, double>? existingQuantities;
-  final String quantityBadgeLabelPrefix;
 
   const AssetSymbolAutocomplete({
     super.key,
@@ -37,8 +35,6 @@ class AssetSymbolAutocomplete extends StatefulWidget {
     this.showRefreshButton = false,
     this.assetName,
     this.onChanged,
-    this.existingQuantities,
-    this.quantityBadgeLabelPrefix = 'Mevcut',
   });
 
   @override
@@ -48,6 +44,7 @@ class AssetSymbolAutocomplete extends StatefulWidget {
 
 class _AssetSymbolAutocompleteState extends State<AssetSymbolAutocomplete> {
   final FocusNode _focusNode = FocusNode();
+  final ScrollController _suggestionScroll = ScrollController();
   final LayerLink _layerLink = LayerLink();
   final Object _tapRegionGroupId = Object();
   OverlayEntry? _overlayEntry;
@@ -84,6 +81,7 @@ class _AssetSymbolAutocompleteState extends State<AssetSymbolAutocomplete> {
     _hideOverlay();
     _focusNode.removeListener(_onFocusChanged);
     _focusNode.dispose();
+    _suggestionScroll.dispose();
     widget.controller.removeListener(_onControllerChanged);
     super.dispose();
   }
@@ -339,8 +337,10 @@ class _AssetSymbolAutocompleteState extends State<AssetSymbolAutocomplete> {
                         // Gruplanmış Öneri Listesi
                         Flexible(
                           child: Scrollbar(
+                            controller: _suggestionScroll,
                             thumbVisibility: true,
                             child: ListView(
+                              controller: _suggestionScroll,
                               padding: EdgeInsets.zero,
                               shrinkWrap: true,
                               physics: const ClampingScrollPhysics(),
@@ -455,31 +455,6 @@ class _AssetSymbolAutocompleteState extends State<AssetSymbolAutocomplete> {
                                               ),
                                             ),
                                             const SizedBox(width: 8),
-                                            if (_existingQuantity(item) >
-                                                0) ...[
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 7,
-                                                      vertical: 3,
-                                                    ),
-                                                decoration: BoxDecoration(
-                                                  color: AppColors.danger
-                                                      .withValues(alpha: 0.12),
-                                                  borderRadius:
-                                                      BorderRadius.circular(6),
-                                                ),
-                                                child: Text(
-                                                  '${widget.quantityBadgeLabelPrefix}: ${_formatQuantity(_existingQuantity(item))} Adet',
-                                                  style: const TextStyle(
-                                                    color: AppColors.danger,
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.w700,
-                                                  ),
-                                                ),
-                                              ),
-                                              const SizedBox(width: 6),
-                                            ],
                                             Icon(
                                               Icons.north_west_rounded,
                                               size: 14,
@@ -512,22 +487,6 @@ class _AssetSymbolAutocompleteState extends State<AssetSymbolAutocomplete> {
   void _hideOverlay() {
     _overlayEntry?.remove();
     _overlayEntry = null;
-  }
-
-  double _existingQuantity(AssetSuggestion item) {
-    final quantities = widget.existingQuantities;
-    if (quantities == null) return 0;
-    return quantities[item.symbol.toUpperCase()] ??
-        quantities['${item.symbol.toUpperCase()}|${item.name.toLowerCase()}'] ??
-        0;
-  }
-
-  String _formatQuantity(double value) {
-    if (value == value.roundToDouble()) return value.toInt().toString();
-    return value
-        .toStringAsFixed(4)
-        .replaceFirst(RegExp(r'0+$'), '')
-        .replaceFirst(RegExp(r'\.$'), '');
   }
 
   @override

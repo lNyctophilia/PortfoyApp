@@ -1338,9 +1338,6 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                 validator: (v) => (v == null || v.trim().isEmpty)
                     ? 'Varlık seçin veya sembol girin'
                     : null,
-                existingQuantities: widget.portfolio.isDebt
-                    ? _existingDebtQuantities
-                    : null,
               ),
             ),
           ],
@@ -1480,16 +1477,6 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
         ),
       ],
     );
-  }
-
-  Map<String, double> get _existingDebtQuantities {
-    final quantities = <String, double>{};
-    for (final asset in widget.portfolio.assets) {
-      final symbol = asset.symbol.toUpperCase();
-      quantities[symbol] = (quantities[symbol] ?? 0) + asset.quantity;
-      quantities['$symbol|${asset.name.toLowerCase()}'] = asset.quantity;
-    }
-    return quantities;
   }
 
   // ==========================================

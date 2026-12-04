@@ -18,7 +18,12 @@ class PortfolioTransactionTile extends StatelessWidget {
     this.onUndo,
   });
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) =>
+        _buildTile(compact: isMobile || constraints.maxWidth < 720),
+  );
+
+  Widget _buildTile({required bool compact}) {
     final quantity = isDebt
         ? tx.quantity
               .toStringAsFixed(4)
@@ -55,7 +60,7 @@ class PortfolioTransactionTile extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           Text(
-            isDebt ? (isSatis ? 'Ödeme' : 'Borç Ekleme') : tx.type.label,
+            isDebt ? (isSatis ? 'Ödeme' : 'Borç') : tx.type.label,
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -155,7 +160,7 @@ class PortfolioTransactionTile extends StatelessWidget {
       );
     }
 
-    if (isMobile) {
+    if (compact) {
       return Container(
         width: double.infinity,
         margin: const EdgeInsets.only(bottom: 10),
@@ -411,7 +416,7 @@ class PortfolioTransactionTile extends StatelessWidget {
                 ],
               ),
             ),
-          ] else if (!isDebt) ...[
+          ] else ...[
             // Alış işlemlerinde tire yerine sadece boşluk (sabit slot genişliği: divider (21px) + 130px = 151px)
             const SizedBox(width: 151),
           ],

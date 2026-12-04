@@ -125,31 +125,7 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
               icon: const Icon(Icons.arrow_back_rounded),
               onPressed: () => Navigator.of(context).pop(),
             ),
-            title: Row(
-              children: [
-                Expanded(
-                  child: Text(portfolio.name, overflow: TextOverflow.ellipsis),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.danger.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(7),
-                  ),
-                  child: const Text(
-                    'Borç Takip',
-                    style: TextStyle(
-                      color: AppColors.danger,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            title: Text(portfolio.name, overflow: TextOverflow.ellipsis),
           ),
           body: SafeArea(child: content),
         );
@@ -176,14 +152,6 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
                         ),
-                      ),
-                    ),
-                    const Text(
-                      'Borç Takip',
-                      style: TextStyle(
-                        color: AppColors.danger,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     IconButton(
