@@ -22,6 +22,7 @@ class MarketAssetInfo {
   final AssetCategory? resolvedCategory;
   final String? iconUrl;
   final DateTime? earliestDate;
+  final double? earliestPrice;
   final double? withholdingTaxRate;
   final Map<String, double> monthlyReturns;
 
@@ -42,6 +43,7 @@ class MarketAssetInfo {
     this.resolvedCategory,
     this.iconUrl,
     this.earliestDate,
+    this.earliestPrice,
     this.withholdingTaxRate,
     this.monthlyReturns = const {},
   });
@@ -64,6 +66,7 @@ class MarketAssetInfo {
       resolvedCategory: category,
       iconUrl: iconUrl,
       earliestDate: earliestDate,
+      earliestPrice: earliestPrice,
       withholdingTaxRate: withholdingTaxRate,
       monthlyReturns: monthlyReturns,
     );
@@ -86,6 +89,7 @@ class MarketAssetInfo {
     AssetCategory? resolvedCategory,
     String? iconUrl,
     DateTime? earliestDate,
+    double? earliestPrice,
     double? withholdingTaxRate,
     Map<String, double>? monthlyReturns,
   }) {
@@ -111,6 +115,7 @@ class MarketAssetInfo {
       resolvedCategory: resolvedCategory ?? this.resolvedCategory,
       iconUrl: iconUrl ?? this.iconUrl,
       earliestDate: earliestDate ?? this.earliestDate,
+      earliestPrice: earliestPrice ?? this.earliestPrice,
       withholdingTaxRate: withholdingTaxRate ?? this.withholdingTaxRate,
       monthlyReturns: monthlyReturns ?? this.monthlyReturns,
     );
@@ -1104,7 +1109,8 @@ class MarketDataService {
       twoYearlyChangePercent: twoYearly,
       threeYearlyChangePercent: threeYearly,
       fiveYearlyChangePercent: fiveYearly,
-      earliestDate: sortedDates.isNotEmpty ? sortedDates.first : null,
+      earliestDate: findEarliestValidDate(priceHistory),
+      earliestPrice: findEarliestValidPrice(priceHistory),
       withholdingTaxRate: stopajRate,
       monthlyReturns: monthlyReturns,
     );
@@ -1291,7 +1297,8 @@ class MarketDataService {
         twoYearlyChangePercent: twoYearly,
         threeYearlyChangePercent: threeYearly,
         fiveYearlyChangePercent: fiveYearly,
-        earliestDate: sortedDates.isNotEmpty ? sortedDates.first : null,
+        earliestDate: findEarliestValidDate(priceHistory),
+        earliestPrice: findEarliestValidPrice(priceHistory),
         monthlyReturns: monthlyReturns,
       );
     } catch (_) {
@@ -1432,7 +1439,8 @@ class MarketDataService {
         twoYearlyChangePercent: twoYearly,
         threeYearlyChangePercent: threeYearly,
         fiveYearlyChangePercent: fiveYearly,
-        earliestDate: sortedDates.isNotEmpty ? sortedDates.first : null,
+        earliestDate: findEarliestValidDate(priceHistory),
+        earliestPrice: findEarliestValidPrice(priceHistory),
         monthlyReturns: monthlyReturns,
       );
     } catch (_) {
@@ -1578,7 +1586,8 @@ class MarketDataService {
       twoYearlyChangePercent: twoYearly,
       threeYearlyChangePercent: threeYearly,
       fiveYearlyChangePercent: fiveYearly,
-      earliestDate: sortedDates.isNotEmpty ? sortedDates.first : null,
+      earliestDate: findEarliestValidDate(history),
+      earliestPrice: findEarliestValidPrice(history),
       monthlyReturns: monthlyReturns,
     );
   }
@@ -1887,7 +1896,8 @@ class MarketDataService {
             fiveYearlyChangePercent: fiveYearly,
             iconUrl: logo,
             resolvedCategory: AssetCategory.kripto,
-            earliestDate: sortedDates.isNotEmpty ? sortedDates.first : null,
+            earliestDate: findEarliestValidDate(priceHistory),
+            earliestPrice: findEarliestValidPrice(priceHistory),
             monthlyReturns: monthlyReturns,
           );
         }
@@ -2015,7 +2025,8 @@ class MarketDataService {
         fiveYearlyChangePercent: fiveYearly,
         iconUrl: logo,
         resolvedCategory: AssetCategory.kripto,
-        earliestDate: sortedDates.isNotEmpty ? sortedDates.first : null,
+        earliestDate: findEarliestValidDate(priceHistory),
+        earliestPrice: findEarliestValidPrice(priceHistory),
         monthlyReturns: monthlyReturns,
       );
     } catch (_) {
@@ -2026,9 +2037,27 @@ class MarketDataService {
   // -------------------------------------------------------------
   // YARDIMCI HESAPLAMALAR
   // -------------------------------------------------------------
+  static DateTime? findEarliestValidDate(Map<DateTime, double> history) {
+    final valid = history.entries
+        .where((e) => e.value > 0)
+        .map((e) => e.key)
+        .toList()
+      ..sort();
+    return valid.isNotEmpty ? valid.first : null;
+  }
+
+  static double? findEarliestValidPrice(Map<DateTime, double> history) {
+    final d = findEarliestValidDate(history);
+    return d != null ? history[d] : null;
+  }
+
   static Map<String, double> calcMonthlyReturns(Map<DateTime, double> history) {
     if (history.isEmpty) return {};
-    final sortedDates = history.keys.toList()..sort();
+    final sortedDates = history.entries
+        .where((e) => e.value > 0)
+        .map((e) => e.key)
+        .toList()
+      ..sort();
     if (sortedDates.isEmpty) return {};
 
     final Map<String, List<DateTime>> months = {};

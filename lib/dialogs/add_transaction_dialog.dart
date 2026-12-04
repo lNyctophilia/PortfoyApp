@@ -73,8 +73,15 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
 
   // SATIŞ DURUMU DEĞİŞKENLERİ
   PortfolioAsset? _selectedExistingAsset;
+  bool _isExternalSatisMode = false;
+  bool _satisHasSelectedExternalAsset = false;
+  bool _isLoadingSatisMarketData = false;
+  AssetCategory _satisCategory = AssetCategory.fon;
+  Timer? _satisDebounceTimer;
   late TextEditingController _satisSymbolController;
   late TextEditingController _satisNameController;
+  late TextEditingController _satisDebtNameController;
+  late TextEditingController _satisCostController;
   late TextEditingController _satisQuantityController;
   late TextEditingController _satisPriceController;
   late TextEditingController _satisTotalController;
@@ -120,10 +127,13 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
     // Satış Controller'ları
     _satisSymbolController = TextEditingController();
     _satisNameController = TextEditingController();
+    _satisDebtNameController = TextEditingController();
+    _satisCostController = TextEditingController();
     _satisQuantityController = TextEditingController();
     _satisPriceController = TextEditingController();
     _satisTotalController = TextEditingController();
     _satisDate = DateTime.now();
+    _isExternalSatisMode = widget.portfolio.assets.isEmpty;
 
     _satisQuantityController.addListener(() => setState(() {}));
     _satisPriceController.addListener(() => setState(() {}));
@@ -209,8 +219,11 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
     _alisSixMonthlyChangeController.dispose();
     _alisYearlyChangeController.dispose();
 
+    _satisDebounceTimer?.cancel();
     _satisSymbolController.dispose();
     _satisNameController.dispose();
+    _satisDebtNameController.dispose();
+    _satisCostController.dispose();
     _satisQuantityController.dispose();
     _satisPriceController.dispose();
     _satisTotalController.dispose();
@@ -220,7 +233,7 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
   }
 
   void _clampSatisQuantity() {
-    if (_selectedExistingAsset == null) return;
+    if (_isExternalSatisMode || _selectedExistingAsset == null) return;
     final val = _parseVal(_satisQuantityController.text);
     if (val > _selectedExistingAsset!.quantity) {
       final formatted = _formatNumber(_selectedExistingAsset!.quantity);
@@ -279,7 +292,13 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
     final deductTax = _readDeductWithholdingTax(context);
     setState(() {
       _isSatisTotalEditing = false;
-      if (asset != null && targetTotal > 0 && price > 0) {
+      if (_isExternalSatisMode && targetTotal > 0 && price > 0) {
+        final qty = _floorQuantityForCategory(
+          targetTotal / price,
+          _satisCategory,
+        );
+        _satisQuantityController.text = _formatNumber(qty);
+      } else if (asset != null && targetTotal > 0 && price > 0) {
         final double rawQty;
         if (deductTax &&
             asset.category == AssetCategory.fon &&
@@ -689,9 +708,82 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
   }
 
   // --- SATIŞ FONKSİYONLARI ---
+  void _enterExternalSatisMode() {
+    setState(() {
+      _isExternalSatisMode = true;
+      _selectedExistingAsset = null;
+      _satisHasSelectedExternalAsset = false;
+      _satisEarliestDate = null;
+      _satisIconUrl = null;
+      _satisSymbolController.clear();
+      _satisNameController.clear();
+      _satisDebtNameController.clear();
+      _satisCostController.clear();
+      _satisQuantityController.clear();
+      _satisPriceController.clear();
+      _isSatisPriceManual = false;
+    });
+  }
+
+  void _exitExternalSatisMode() {
+    setState(() {
+      _isExternalSatisMode = false;
+      _satisHasSelectedExternalAsset = false;
+      _satisEarliestDate = null;
+      _satisIconUrl = null;
+      _satisSymbolController.clear();
+      _satisNameController.clear();
+      _satisDebtNameController.clear();
+      _satisCostController.clear();
+      _satisQuantityController.clear();
+      _satisPriceController.clear();
+      _isSatisPriceManual = false;
+    });
+  }
+
+  void _onSatisSuggestionSelected(AssetSuggestion suggestion) {
+    setState(() {
+      _satisCategory = suggestion.category;
+      _satisSymbolController.text = suggestion.symbol;
+      _satisNameController.text = suggestion.name;
+      _satisIconUrl = suggestion.iconUrl;
+      _satisHasSelectedExternalAsset = true;
+      _satisEarliestDate = null;
+      _isSatisPriceManual = false;
+    });
+    _fetchSatisMarketPriceForDate(
+      symbol: suggestion.symbol,
+      category: suggestion.category,
+      date: _satisDate,
+    );
+  }
+
+  void _onSatisSymbolChanged(String val) {
+    final upper = val.trim().toUpperCase();
+    _satisDebounceTimer?.cancel();
+    if (upper.length < 2) {
+      setState(() {
+        _satisHasSelectedExternalAsset = false;
+        _satisIconUrl = null;
+        _satisNameController.clear();
+        _satisEarliestDate = null;
+      });
+      return;
+    }
+    _satisDebounceTimer = Timer(const Duration(milliseconds: 500), () async {
+      await _fetchSatisMarketPriceForDate(
+        symbol: upper,
+        category: _satisCategory,
+        date: _satisDate,
+      );
+    });
+  }
+
   void _selectExistingAsset(PortfolioAsset asset) {
     setState(() {
+      _isExternalSatisMode = false;
       _selectedExistingAsset = asset;
+      _satisCategory = asset.category;
       _satisEarliestDate = null;
       _satisIconUrl = asset.iconUrl;
       _satisSymbolController.text = asset.symbol;
@@ -714,6 +806,10 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
   }) async {
     final clean = symbol.trim().toUpperCase();
     if (clean.length < 2) return;
+
+    if (mounted) {
+      setState(() => _isLoadingSatisMarketData = true);
+    }
 
     DateTime queryDate = date;
     // Eğer bir TEFAS fonu satılıyorsa (BYF değilse), banka ekstre/valör tarihine göre
@@ -749,6 +845,7 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
     if (!mounted) return;
 
     setState(() {
+      _isLoadingSatisMarketData = false;
       if (info != null) {
         _satisEarliestDate = info.earliestDate;
         final now = DateTime.now();
@@ -760,6 +857,15 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
           _satisDate = _satisEarliestDate!;
         }
 
+        if (_isExternalSatisMode) {
+          _satisHasSelectedExternalAsset = true;
+          if (_satisNameController.text.trim().isEmpty && info.name.isNotEmpty) {
+            _satisNameController.text = info.name;
+          }
+          if (info.resolvedCategory != null) {
+            _satisCategory = info.resolvedCategory!;
+          }
+        }
         if (info.iconUrl != null && info.iconUrl!.isNotEmpty) {
           _satisIconUrl = info.iconUrl;
         }
@@ -807,6 +913,13 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
         _fetchSatisMarketPriceForDate(
           symbol: _selectedExistingAsset!.symbol,
           category: _selectedExistingAsset!.category,
+          date: picked,
+        );
+      } else if (_isExternalSatisMode &&
+          _satisSymbolController.text.trim().length >= 2) {
+        _fetchSatisMarketPriceForDate(
+          symbol: _satisSymbolController.text.trim(),
+          category: _satisCategory,
           date: picked,
         );
       }
@@ -879,10 +992,20 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
       widget.onSave(tx, true);
       Navigator.of(context).pop();
     } else {
-      if (_selectedExistingAsset == null) {
+      if (!_isExternalSatisMode && _selectedExistingAsset == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Lütfen satılacak bir varlık seçin.'),
+            backgroundColor: AppTheme.loss,
+          ),
+        );
+        return;
+      }
+
+      if (_isExternalSatisMode && _satisSymbolController.text.trim().isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Lütfen varlık sembolü veya adı girin.'),
             backgroundColor: AppTheme.loss,
           ),
         );
@@ -893,6 +1016,53 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
 
       final qty = _parseVal(_satisQuantityController.text);
       final price = _parseVal(_satisPriceController.text);
+
+      if (_isExternalSatisMode) {
+        final symbol = _satisSymbolController.text.trim().toUpperCase();
+        final debtCustomName = _satisDebtNameController.text.trim();
+        final resolvedName = widget.portfolio.isDebt && debtCustomName.isNotEmpty
+            ? debtCustomName
+            : (_satisNameController.text.trim().isNotEmpty
+                  ? _satisNameController.text.trim()
+                  : symbol);
+        final manualCost = _parseVal(_satisCostController.text);
+        final hasKnownCost = !widget.portfolio.isDebt && manualCost > 0;
+        final cost = widget.portfolio.isDebt
+            ? price
+            : (hasKnownCost ? manualCost : 0.0);
+        final realized = widget.portfolio.isDebt
+            ? 0.0
+            : (hasKnownCost ? (price - cost) * qty : 0.0);
+
+        final tx = PortfolioTransaction(
+          id: 'tx_${DateTime.now().millisecondsSinceEpoch}',
+          portfolioId: widget.portfolio.id,
+          type: TransactionType.satis,
+          symbol: symbol,
+          name: resolvedName,
+          category: _satisCategory,
+          date: _satisDate,
+          quantity: qty,
+          price: price,
+          costPrice: cost,
+          realizedProfit: realized,
+          assetId: null,
+          iconUrl: _satisIconUrl,
+          withholdingTaxRate: widget.portfolio.isDebt
+              ? 0
+              : (_satisCategory == AssetCategory.fon
+                    ? MarketDataService.defaultWithholdingTaxRate(
+                        AssetCategory.fon,
+                        resolvedName,
+                        symbol,
+                      )
+                    : null),
+        );
+
+        widget.onSave(tx, true);
+        Navigator.of(context).pop();
+        return;
+      }
 
       // FIFO mantığıyla en eski alımlardan başlayarak satış maliyeti ve gerçekleşen kâr hesaplanır
       final fifoEst = widget.portfolio.isDebt
@@ -1241,9 +1411,7 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
-                  onPressed: (!isAlis && widget.portfolio.assets.isEmpty)
-                      ? null
-                      : _saveTransaction,
+                  onPressed: _saveTransaction,
                   child: Text(
                     showTypeTabs
                         ? (widget.portfolio.isDebt
@@ -1273,9 +1441,7 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                     vertical: 14,
                   ),
                 ),
-                onPressed: (!isAlis && widget.portfolio.assets.isEmpty)
-                    ? null
-                    : _saveTransaction,
+                onPressed: _saveTransaction,
                 child: Text(
                   showTypeTabs
                       ? (widget.portfolio.isDebt
@@ -1903,6 +2069,36 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                     },
                   ),
                 ),
+                const Divider(color: AppTheme.borderSubtle, height: 1),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        side: BorderSide(
+                          color: AppTheme.primaryLight.withValues(alpha: 0.45),
+                        ),
+                        foregroundColor: AppTheme.primaryLight,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      onPressed: () {
+                        Navigator.of(ctx).pop();
+                        _enterExternalSatisMode();
+                      },
+                      icon: const Icon(Icons.search_rounded, size: 18),
+                      label: Text(
+                        widget.portfolio.isDebt
+                            ? 'Listede Yok — Borç / Varlık Ara'
+                            : 'Listede Yok — Varlık Ara',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -1915,33 +2111,6 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
   // SATIŞ FORMU (PORTFÖYDE OLANLARDAN SATIŞ)
   // ==========================================
   Widget _buildSatisForm() {
-    if (widget.portfolio.assets.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: AppTheme.loss.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppTheme.loss.withValues(alpha: 0.3)),
-        ),
-        child: const Row(
-          children: [
-            Icon(Icons.info_outline_rounded, color: AppTheme.loss, size: 24),
-            SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Portföyünüzde henüz satış yapılabilecek bir varlık bulunmamaktadır. Lütfen sol taraftaki "Alış" sekmesini kullanarak yeni bir varlık ekleyiniz.',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: AppTheme.textSecondary,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
     final satisQty = _parseVal(_satisQuantityController.text);
     final satisPrice = _parseVal(_satisPriceController.text);
     final deductTax =
@@ -1952,8 +2121,8 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
 
     double displaySatisTotal = totalSatisRevenue;
     if (deductTax &&
-        _selectedExistingAsset != null &&
         hasData &&
+        _selectedExistingAsset != null &&
         _selectedExistingAsset!.category == AssetCategory.fon &&
         _selectedExistingAsset!.effectiveWithholdingTaxRate > 0) {
       final fifoEst = FifoCalculator.estimateSaleCost(
@@ -1972,72 +2141,165 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
             (_selectedExistingAsset!.effectiveWithholdingTaxRate / 100);
         displaySatisTotal = totalSatisRevenue - estimatedTax;
       }
+    } else if (deductTax &&
+        hasData &&
+        _isExternalSatisMode &&
+        _satisCategory == AssetCategory.fon) {
+      final manualCost = _parseVal(_satisCostController.text);
+      if (manualCost > 0 && satisPrice > manualCost) {
+        final grossProfit = (satisPrice - manualCost) * satisQty;
+        final rate = MarketDataService.defaultWithholdingTaxRate(
+          AssetCategory.fon,
+          _satisNameController.text.trim(),
+          _satisSymbolController.text.trim(),
+        );
+        if (rate > 0) {
+          displaySatisTotal = totalSatisRevenue - (grossProfit * (rate / 100));
+        }
+      }
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // PORTFÖYDEKİ MEVCUT VARLIKLARDAN SEÇİM (Tıklanabilir Modern Kart)
-        Text(
-          widget.portfolio.isDebt ? 'Ödenecek Borç' : 'Portföydeki Varlık',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: AppTheme.textSecondary,
-          ),
-        ),
-        const SizedBox(height: 6),
-        InkWell(
-          onTap: () => _showSatisAssetPicker(context),
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            height: 52,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            decoration: BoxDecoration(
-              color: AppTheme.surfaceLight,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppTheme.borderSubtle),
-            ),
-            child: Row(
-              children: [
-                if (_selectedExistingAsset != null) ...[
-                  AssetLogo(
-                    iconUrl: _satisIconUrl,
-                    symbol: _satisSymbolController.text.trim(),
-                    name: _satisNameController.text.trim(),
-                    category:
-                        _selectedExistingAsset?.category ?? AssetCategory.fon,
-                    size: 34,
-                    iconSize: 18,
-                    borderRadius: 8,
+        if (_isExternalSatisMode) ...[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                widget.portfolio.isDebt
+                    ? 'Harici Borç / Varlık Ara'
+                    : 'Harici Varlık Ara',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.textSecondary,
+                ),
+              ),
+              if (widget.portfolio.assets.isNotEmpty)
+                TextButton.icon(
+                  onPressed: _exitExternalSatisMode,
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: _satisSymbolController.text.trim(),
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                          if (_satisNameController.text.trim().isNotEmpty)
+                  icon: const Icon(Icons.list_rounded, size: 16),
+                  label: const Text(
+                    'Listeden Seç',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(right: 10),
+                child: AssetLogo(
+                  iconUrl: _satisIconUrl,
+                  symbol: _satisHasSelectedExternalAsset
+                      ? _satisSymbolController.text.trim()
+                      : '',
+                  name: _satisHasSelectedExternalAsset
+                      ? _satisNameController.text.trim()
+                      : null,
+                  category: _satisCategory,
+                  size: 48,
+                  iconSize: 24,
+                  borderRadius: 12,
+                ),
+              ),
+              Expanded(
+                child: AssetSymbolAutocomplete(
+                  controller: _satisSymbolController,
+                  assetName: _satisNameController.text,
+                  isLoading: _isLoadingSatisMarketData,
+                  hintText: 'Varlık ara...',
+                  onChanged: _onSatisSymbolChanged,
+                  onSelected: _onSatisSuggestionSelected,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Varlık seçin veya sembol girin'
+                      : null,
+                ),
+              ),
+            ],
+          ),
+          if (widget.portfolio.isDebt) ...[
+            const SizedBox(height: 14),
+            TextFormField(
+              controller: _satisDebtNameController,
+              decoration: const InputDecoration(
+                labelText: 'Borç Adı (Opsiyonel)',
+                hintText: 'Örn: Kredi Kartı',
+                prefixIcon: Icon(Icons.edit_note_rounded),
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+        ] else ...[
+          // PORTFÖYDEKİ MEVCUT VARLIKLARDAN SEÇİM (Tıklanabilir Modern Kart)
+          Text(
+            widget.portfolio.isDebt ? 'Ödenecek Borç' : 'Portföydeki Varlık',
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppTheme.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          InkWell(
+            onTap: () => _showSatisAssetPicker(context),
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              height: 52,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: AppTheme.surfaceLight,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.borderSubtle),
+              ),
+              child: Row(
+                children: [
+                  if (_selectedExistingAsset != null) ...[
+                    AssetLogo(
+                      iconUrl: _satisIconUrl,
+                      symbol: _satisSymbolController.text.trim(),
+                      name: _satisNameController.text.trim(),
+                      category:
+                          _selectedExistingAsset?.category ?? AssetCategory.fon,
+                      size: 34,
+                      iconSize: 18,
+                      borderRadius: 8,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
                             TextSpan(
-                              text: '   ${_satisNameController.text.trim()}',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.normal,
-                                color: AppColors.textSecondary.withValues(
-                                  alpha: 0.85,
-                                ),
+                              text: _satisSymbolController.text.trim(),
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
                               ),
                             ),
-                        ],
-                      ),
-                      maxLines: 1,
+                            if (_satisNameController.text.trim().isNotEmpty)
+                              TextSpan(
+                                text: '   ${_satisNameController.text.trim()}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.normal,
+                                  color: AppColors.textSecondary.withValues(
+                                    alpha: 0.85,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -2162,6 +2424,7 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
           ),
         ),
         const SizedBox(height: 14),
+        ],
 
         // Satış Tarihi & Adet
         Row(
@@ -2219,11 +2482,13 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
                 onFieldSubmitted: (_) => _clampSatisQuantity(),
                 onEditingComplete: _clampSatisQuantity,
                 validator: (v) {
-                  if (_selectedExistingAsset == null)
+                  if (!_isExternalSatisMode && _selectedExistingAsset == null) {
                     return 'Önce varlık seçin';
+                  }
                   final val = _parseVal(v ?? '');
                   if (val <= 0) return 'Miktar girin';
-                  if (val > _selectedExistingAsset!.quantity) {
+                  if (!_isExternalSatisMode &&
+                      val > _selectedExistingAsset!.quantity) {
                     return 'Mevcut adetten fazla satılamaz';
                   }
                   return null;
@@ -2252,6 +2517,20 @@ class _AddTransactionDialogState extends State<AddTransactionDialog> {
           validator: (v) =>
               _parseVal(v ?? '') <= 0 ? 'Geçerli fiyat girin' : null,
         ),
+        if (_isExternalSatisMode && !widget.portfolio.isDebt) ...[
+          const SizedBox(height: 14),
+          TextFormField(
+            controller: _satisCostController,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [TurkishNumberInputFormatter(maxDecimals: 7)],
+            onChanged: (_) => setState(() {}),
+            decoration: const InputDecoration(
+              labelText: 'Alış Maliyeti (Opsiyonel)',
+              hintText: 'Bilinmiyorsa boş bırakın (K/Z: 0)',
+              prefixIcon: Icon(Icons.account_balance_wallet_outlined),
+            ),
+          ),
+        ],
         const SizedBox(height: 14),
 
         // Toplam Satış Tutarı Paneli (Ortalanmış & Hafif Kırmızı Vurgu, Tıklanıp Düzenlenebilir)

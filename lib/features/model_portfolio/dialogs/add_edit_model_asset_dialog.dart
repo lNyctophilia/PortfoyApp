@@ -121,14 +121,20 @@ class _AddEditModelAssetDialogState extends State<AddEditModelAssetDialog> {
     );
 
     final now = DateTime.now();
+    final autoPurchaseDate =
+        info?.earliestDate ?? widget.asset?.purchaseDate ?? now;
+    final autoPurchasePrice =
+        (info?.earliestPrice != null && info!.earliestPrice! > 0)
+            ? info.earliestPrice!
+            : (info?.currentPrice ?? widget.asset?.purchasePrice ?? 1.0);
     final asset = (widget.asset ??
             PortfolioAsset(
               id: 'asset_${now.millisecondsSinceEpoch}',
               name: name,
               symbol: symbol,
               category: _selectedCategory,
-              purchaseDate: now,
-              purchasePrice: info?.currentPrice ?? 1.0,
+              purchaseDate: autoPurchaseDate,
+              purchasePrice: autoPurchasePrice,
               quantity: 1.0,
               currentPrice: info?.currentPrice ?? 1.0,
             ))
@@ -136,6 +142,8 @@ class _AddEditModelAssetDialogState extends State<AddEditModelAssetDialog> {
       name: name,
       symbol: symbol,
       category: _selectedCategory,
+      purchaseDate: autoPurchaseDate,
+      purchasePrice: autoPurchasePrice,
       targetAllocationPercent: alloc,
       currentPrice: info?.currentPrice ?? widget.asset?.currentPrice ?? 1.0,
       iconUrl: _iconUrl ?? info?.iconUrl ?? widget.asset?.iconUrl,

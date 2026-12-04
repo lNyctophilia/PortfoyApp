@@ -4,6 +4,7 @@ import '../../theme/app_theme.dart';
 
 /// İşlem geçmişi sıralama kriterleri
 enum TransactionSortCriterion {
+  addedOrder('Eklenme Sırası'),
   date('Tarihe Göre'),
   fund('Fona Göre'),
   type('İşleme Göre'),
@@ -22,9 +23,15 @@ List<PortfolioTransaction> sortPortfolioTransactions(
   bool showNetValues = false,
 }) {
   final list = List<PortfolioTransaction>.from(transactions);
+  if (criterion == TransactionSortCriterion.addedOrder) {
+    // transactions listesi doğal olarak en son eklenenden en eskiye sıralıdır
+    return isAscending ? list.reversed.toList() : list;
+  }
   list.sort((a, b) {
     int comparison = 0;
     switch (criterion) {
+      case TransactionSortCriterion.addedOrder:
+        break;
       case TransactionSortCriterion.date:
         comparison = a.date.compareTo(b.date);
         break;
@@ -107,6 +114,7 @@ class TransactionSortBar extends StatelessWidget {
           ),
           borderRadius: BorderRadius.circular(8),
           isDense: true,
+          isExpanded: isMobile,
           items: TransactionSortCriterion.values
               .where(
                 (criterion) =>

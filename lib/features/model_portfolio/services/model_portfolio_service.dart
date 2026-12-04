@@ -85,8 +85,9 @@ class ModelPortfolioService {
                 ? ((asset.currentValue > 0 ? asset.currentValue : asset.totalCost) / totalPortfolioVal) * 100
                 : (100.0 / assets.length));
 
-        // Varlığın en erken verisi hedef tarihten sonra ise sınırı aşılmıştır
-        if (asset.earliestDate != null && asset.earliestDate!.isAfter(targetDate)) {
+        final effectiveStart = _effectiveAssetStartDate(asset, today);
+        // Varlığın alış/en erken verisi hedef tarihten sonra ise sınırı aşılmıştır
+        if (effectiveStart != null && effectiveStart.isAfter(targetDate)) {
           missingInPeriod.add(asset.symbol.isNotEmpty ? asset.symbol : asset.name);
         }
 
@@ -178,8 +179,9 @@ class ModelPortfolioService {
         final hasReturnForMonth = asset.monthlyReturns.containsKey(monthKey);
         final ret = asset.monthlyReturns[monthKey] ?? 0.0;
 
-        final isDataExceeded = (asset.earliestDate != null &&
-                asset.earliestDate!.isAfter(monthStart)) ||
+        final effectiveStart = _effectiveAssetStartDate(asset, today);
+        final isDataExceeded = (effectiveStart != null &&
+                effectiveStart.isAfter(monthStart)) ||
             !hasReturnForMonth;
 
         if (isDataExceeded) {
@@ -239,5 +241,16 @@ class ModelPortfolioService {
       isAllocationComplete: true,
       totalAllocationPercent: totalAllocation,
     );
+  }
+
+  static DateTime? _effectiveAssetStartDate(dynamic asset, DateTime today) {
+    final DateTime? earliest = asset.earliestDate as DateTime?;
+    final DateTime purchase = asset.purchaseDate as DateTime;
+    final isLegacyToday = today.difference(purchase).inDays.abs() <= 2;
+    if (earliest == null) {
+      return isLegacyToday ? null : purchase;
+    }
+    if (isLegacyToday) return earliest;
+    return purchase.isAfter(earliest) ? purchase : earliest;
   }
 }

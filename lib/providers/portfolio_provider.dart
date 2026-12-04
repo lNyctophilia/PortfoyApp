@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -1444,5 +1445,101 @@ class PortfolioProvider extends ChangeNotifier {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Tüm portföyleri, varlıkları, işlem geçmişini ve ayarları JSON yedeği olarak üretir.
+  String exportFullBackupJson() {
+    final payload = {
+      'version': 1,
+      'exportedAt': DateTime.now().toIso8601String(),
+      'settings': {
+        'returnCalculationMode': _returnMode.name,
+        'showNetValuesWithholdingTax': _showNetValues,
+      },
+      'portfolios': _portfolios.map((p) => p.toJson()).toList(),
+    };
+    return const JsonEncoder.withIndent('  ').convert(payload);
+  }
+
+  /// JSON yedeğini geri yükler (`merge: true` mevcut verilerle birleştirir, `false` sıfırdan yazar).
+  Future<int> restoreBackup(String jsonContent, {required bool merge}) async {
+    final dynamic decoded = jsonDecode(jsonContent);
+    List<dynamic> rawPortfolios;
+    Map<String, dynamic>? rawSettings;
+
+    if (decoded is Map<String, dynamic>) {
+      final list = decoded['portfolios'];
+      if (list is! List) {
+        throw const FormatException('Geçersiz yedek dosyası: portföy listesi bulunamadı.');
+      }
+      rawPortfolios = list;
+      if (decoded['settings'] is Map<String, dynamic>) {
+        rawSettings = decoded['settings'] as Map<String, dynamic>;
+      }
+    } else if (decoded is List) {
+      rawPortfolios = decoded;
+    } else {
+      throw const FormatException('Geçersiz yedek dosyası formatı.');
+    }
+
+    final imported = rawPortfolios
+        .map((item) => Portfolio.fromJson(Map<String, dynamic>.from(item as Map)))
+        .toList();
+
+    if (!merge) {
+      _portfolios = imported;
+      if (rawSettings != null) {
+        final modeStr = rawSettings['returnCalculationMode'] as String?;
+        if (modeStr != null) {
+          final parsedMode = ReturnCalculationMode.values.firstWhere(
+            (m) => m.name == modeStr,
+            orElse: () => ReturnCalculationMode.brut,
+          );
+          await setReturnMode(parsedMode);
+        }
+      }
+    } else {
+      final merged = List<Portfolio>.from(_portfolios);
+      for (final incoming in imported) {
+        final existingIdx = merged.indexWhere((p) => p.id == incoming.id);
+        if (existingIdx == -1) {
+          merged.add(incoming);
+        } else {
+          final existing = merged[existingIdx];
+          final mergedAssets = List<PortfolioAsset>.from(existing.assets);
+          for (final asset in incoming.assets) {
+            final assetIdx = mergedAssets.indexWhere((a) => a.id == asset.id);
+            if (assetIdx == -1) {
+              mergedAssets.add(asset);
+            } else {
+              mergedAssets[assetIdx] = asset;
+            }
+          }
+
+          final existingTxIds = existing.transactions.map((t) => t.id).toSet();
+          final mergedTransactions = [
+            ...incoming.transactions.where((t) => !existingTxIds.contains(t.id)),
+            ...existing.transactions,
+          ];
+
+          merged[existingIdx] = existing.copyWith(
+            assets: mergedAssets,
+            transactions: mergedTransactions,
+          );
+        }
+      }
+      _portfolios = merged;
+    }
+
+    notifyListeners();
+    await _persistPortfolios();
+    return imported.length;
+  }
+
+  /// Tüm portföy ve işlem verilerini yerel ve bulut depolamadan sıfırlar.
+  Future<void> resetAllData() async {
+    _portfolios = [];
+    notifyListeners();
+    await _persistPortfolios();
   }
 }

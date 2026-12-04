@@ -1072,8 +1072,8 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.warning,
-              foregroundColor: AppTheme.background,
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
             ),
             onPressed: () {
               provider.deleteTransaction(
@@ -1171,13 +1171,9 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
     double availableHeight = 500,
   }) {
     final modelAnalysis = ModelPortfolioService.analyze(portfolio);
-    final totalAlloc = portfolio.totalAllocationPercent;
     final isFullAllocation = modelAnalysis.isAllocationComplete;
     final hasMonthlyData =
         isFullAllocation && modelAnalysis.monthlyHistory.isNotEmpty;
-    final allocColor = isFullAllocation
-        ? AppColors.success
-        : (totalAlloc > 100 ? AppColors.danger : AppColors.warning);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1230,11 +1226,11 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                     ],
                   );
 
-                  final metricBestWorst = Column(
+                  final metricBest = Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'En İyi / En Kötü Ay',
+                        'En İyi Ay',
                         style: TextStyle(
                           color: AppTheme.textMuted,
                           fontSize: 12,
@@ -1242,52 +1238,52 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Text(
-                            hasMonthlyData && modelAnalysis.bestMonth != null
-                                ? Formatters.percent(
-                                    modelAnalysis.bestMonth!.returnPercent,
-                                  )
-                                : '-',
-                            style: TextStyle(
-                              color: hasMonthlyData &&
-                                      modelAnalysis.bestMonth != null
-                                  ? AppColors.success
-                                  : AppTheme.textMuted,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Text(
+                              hasMonthlyData && modelAnalysis.bestMonth != null
+                                  ? Formatters.percent(
+                                      modelAnalysis.bestMonth!.returnPercent,
+                                    )
+                                  : '-',
+                              style: TextStyle(
+                                color: hasMonthlyData &&
+                                        modelAnalysis.bestMonth != null
+                                    ? AppColors.success
+                                    : AppTheme.textMuted,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
-                          ),
-                          const Text(
-                            ' / ',
-                            style: TextStyle(color: AppTheme.textMuted),
-                          ),
-                          Text(
-                            hasMonthlyData && modelAnalysis.worstMonth != null
-                                ? Formatters.percent(
-                                    modelAnalysis.worstMonth!.returnPercent,
-                                  )
-                                : '-',
-                            style: TextStyle(
-                              color: hasMonthlyData &&
-                                      modelAnalysis.worstMonth != null
-                                  ? AppColors.danger
-                                  : AppTheme.textMuted,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ],
+                            if (hasMonthlyData &&
+                                modelAnalysis.bestMonth != null) ...[
+                              const SizedBox(width: 6),
+                              Text(
+                                modelAnalysis.bestMonth!.monthLabel,
+                                style: const TextStyle(
+                                  color: AppTheme.textSecondary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                     ],
                   );
 
-                  final metricAlloc = Column(
+                  final metricWorst = Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'Hedef Dağılım',
+                        'En Kötü Ay',
                         style: TextStyle(
                           color: AppTheme.textMuted,
                           fontSize: 12,
@@ -1295,42 +1291,43 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            '%${totalAlloc.toStringAsFixed(1).replaceAll('.0', '')}',
-                            style: TextStyle(
-                              color: allocColor,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: allocColor.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(
-                                color: allocColor.withValues(alpha: 0.4),
-                              ),
-                            ),
-                            child: Text(
-                              isFullAllocation
-                                  ? 'Tamamlandı'
-                                  : (totalAlloc > 100 ? 'Aşıldı' : 'Eksik Pay'),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Text(
+                              hasMonthlyData && modelAnalysis.worstMonth != null
+                                  ? Formatters.percent(
+                                      modelAnalysis.worstMonth!.returnPercent,
+                                    )
+                                  : '-',
                               style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: allocColor,
+                                color: hasMonthlyData &&
+                                        modelAnalysis.worstMonth != null
+                                    ? AppColors.danger
+                                    : AppTheme.textMuted,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
-                          ),
-                        ],
+                            if (hasMonthlyData &&
+                                modelAnalysis.worstMonth != null) ...[
+                              const SizedBox(width: 6),
+                              Text(
+                                modelAnalysis.worstMonth!.monthLabel,
+                                style: const TextStyle(
+                                  color: AppTheme.textSecondary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                     ],
                   );
@@ -1349,7 +1346,7 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                         ),
                         Row(
                           children: [
-                            Expanded(child: metricBestWorst),
+                            Expanded(child: metricBest),
                             Container(
                               width: 1,
                               height: 38,
@@ -1358,7 +1355,7 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                                 horizontal: 10,
                               ),
                             ),
-                            Expanded(child: metricAlloc),
+                            Expanded(child: metricWorst),
                           ],
                         ),
                       ],
@@ -1374,14 +1371,14 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                         color: AppTheme.borderSubtle,
                         margin: const EdgeInsets.symmetric(horizontal: 16),
                       ),
-                      Expanded(child: metricBestWorst),
+                      Expanded(child: metricBest),
                       Container(
                         width: 1,
                         height: 44,
                         color: AppTheme.borderSubtle,
                         margin: const EdgeInsets.symmetric(horizontal: 16),
                       ),
-                      Expanded(child: metricAlloc),
+                      Expanded(child: metricWorst),
                     ],
                   );
                 },
@@ -1638,8 +1635,6 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
         ? asset.targetAllocationPercent
         : (totalPortfolioVal > 0 ? (assetVal / totalPortfolioVal) * 100 : 0.0);
     final cat = asset.category;
-    final displayPrice =
-        asset.currentPrice > 0 ? asset.currentPrice : asset.purchasePrice;
 
     final symbolAndCategory = Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -1672,37 +1667,23 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
       ],
     );
 
-    final priceAndAllocWidget = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          Formatters.currency(displayPrice),
-          style: const TextStyle(
-            fontSize: 13,
-            color: AppTheme.textSecondary,
-            fontWeight: FontWeight.w600,
-          ),
+    final priceAndAllocWidget = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.cityInner.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: AppColors.cityInner.withValues(alpha: 0.35),
         ),
-        const SizedBox(width: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            color: AppColors.cityInner.withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: AppColors.cityInner.withValues(alpha: 0.35),
-            ),
-          ),
-          child: Text(
-            '%${pct.toStringAsFixed(1).replaceAll('.0', '')} Pay',
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              color: AppColors.cityInner,
-            ),
-          ),
+      ),
+      child: Text(
+        '%${pct.toStringAsFixed(1).replaceAll('.0', '')} Pay',
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+          color: AppColors.cityInner,
         ),
-      ],
+      ),
     );
 
     final actionButtons = Row(
@@ -1815,7 +1796,7 @@ class _PortfolioDetailDialogState extends State<PortfolioDetailDialog> {
                 ),
                 const SizedBox(width: 12),
                 priceAndAllocWidget,
-                const SizedBox(width: 8),
+                const SizedBox(width: 16),
                 actionButtons,
               ],
             ),

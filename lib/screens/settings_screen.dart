@@ -1,11 +1,16 @@
+import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 import '../core/constants/app_version.dart';
 import '../features/app_update/widgets/app_update_action.dart';
 import '../models/return_mode.dart';
 import '../providers/portfolio_provider.dart';
+import '../services/platform/file_transfer_service.dart';
+import '../services/portfolio_export_service.dart';
+import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/net_gross_badge.dart';
 
@@ -233,7 +238,13 @@ class SettingsScreen extends StatelessWidget {
 
               const SizedBox(height: 28),
 
-              // BÖLÜM 3: UYGULAMA HAKKINDA
+              // BÖLÜM 3: VERİ YÖNETİMİ VE DIŞA AKTARMA
+              _buildSectionHeader('Veri ve Dışa Aktarma'),
+              _DataExportBackupCard(provider: provider),
+
+              const SizedBox(height: 28),
+
+              // BÖLÜM 4: UYGULAMA HAKKINDA
               _buildSectionHeader('Uygulama Hakkında'),
 
               Container(
@@ -830,6 +841,409 @@ class SettingsScreen extends StatelessWidget {
           fontWeight: FontWeight.w700,
           color: AppTheme.warning,
         ),
+      ),
+    );
+  }
+}
+
+class _DataExportBackupCard extends StatefulWidget {
+  final PortfolioProvider provider;
+
+  const _DataExportBackupCard({required this.provider});
+
+  @override
+  State<_DataExportBackupCard> createState() => _DataExportBackupCardState();
+}
+
+class _DataExportBackupCardState extends State<_DataExportBackupCard> {
+  ExportFormat _selectedFormat = ExportFormat.excel;
+  bool _isBusy = false;
+
+  String _dateStamp() {
+    final now = DateTime.now();
+    final y = now.year.toString();
+    final m = now.month.toString().padLeft(2, '0');
+    final d = now.day.toString().padLeft(2, '0');
+    return '$y$m$d';
+  }
+
+  Future<void> _exportTable() async {
+    setState(() => _isBusy = true);
+    try {
+      final bytes = await PortfolioExportService.generateExportBytes(
+        portfolios: widget.provider.rawPortfolios,
+        format: _selectedFormat,
+        deductWithholdingTax: widget.provider.deductWithholdingTax,
+      );
+      await FileTransferPlatform.downloadBytes(
+        bytes: bytes,
+        fileName: 'portfoy_ozeti_${_dateStamp()}.${_selectedFormat.extension}',
+        mimeType: _selectedFormat.mimeType,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${_selectedFormat.label} dosyası indirildi.'),
+            backgroundColor: AppTheme.profit,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Dışa aktarma hatası: $e'),
+            backgroundColor: AppColors.danger,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
+    }
+  }
+
+  Future<void> _downloadBackup() async {
+    setState(() => _isBusy = true);
+    try {
+      final jsonStr = widget.provider.exportFullBackupJson();
+      final bytes = Uint8List.fromList(utf8.encode(jsonStr));
+      await FileTransferPlatform.downloadBytes(
+        bytes: bytes,
+        fileName: 'portfoy_yedek_${_dateStamp()}.json',
+        mimeType: 'application/json;charset=utf-8',
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Yedek dosyası (.json) indirildi.'),
+            backgroundColor: AppTheme.profit,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Yedek indirme hatası: $e'),
+            backgroundColor: AppColors.danger,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
+    }
+  }
+
+  Future<void> _restoreBackup() async {
+    final content = await FileTransferPlatform.pickTextFile(accept: '.json');
+    if (content == null || content.trim().isEmpty || !mounted) return;
+
+    final mergeChoice = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Yedek Geri Yükleme'),
+        content: const Text(
+          'Yedek dosyasındaki veriler mevcut verilerle nasıl işlensin?\n\n'
+          '• Birleştir: Mevcut portföylerin üzerine yedekteki verileri ekler.\n'
+          '• Sıfırdan Yaz: Mevcut tüm verileri siler ve yedeği yükler.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('İptal'),
+          ),
+          OutlinedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Birleştir'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primary,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Sıfırdan Yaz'),
+          ),
+        ],
+      ),
+    );
+
+    if (mergeChoice == null || !mounted) return;
+
+    setState(() => _isBusy = true);
+    try {
+      final count = await widget.provider.restoreBackup(
+        content,
+        merge: mergeChoice,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              '$count portföy ${mergeChoice ? 'mevcut verilerle birleştirildi' : 'sıfırdan yüklendi'} ve senkronize edildi.',
+            ),
+            backgroundColor: AppTheme.profit,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Yedek yükleme hatası: $e'),
+            backgroundColor: AppColors.danger,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
+    }
+  }
+
+  Future<void> _confirmResetAll() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Tüm Verileri Sıfırla'),
+        content: const Text(
+          'Tüm portföyler, varlıklar ve işlem geçmişi kalıcı olarak silinecek '
+          '(bulut hesabınız bağlıysa bulut verileri de sıfırlanacaktır). '
+          'Devam etmeden önce yedek almanız önerilir.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('İptal'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Tümünü Sıfırla'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    setState(() => _isBusy = true);
+    try {
+      await widget.provider.resetAllData();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Tüm veriler sıfırlandı.'),
+            backgroundColor: AppTheme.warning,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isCompact = MediaQuery.sizeOf(context).width < 520;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.borderSubtle),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // 1. TABLO DIŞA AKTARMA (Excel / PDF / Markdown)
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primary.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.table_chart_outlined,
+                        size: 20,
+                        color: AppTheme.primaryLight,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Portföy Tablosu Dışa Aktar',
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.textPrimary,
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Canlı ve borç portföylerindeki varlık ve adet özetini indirir.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppTheme.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Container(
+                        height: 42,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: AppTheme.surfaceLight,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppTheme.borderSubtle),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<ExportFormat>(
+                            value: _selectedFormat,
+                            isExpanded: true,
+                            dropdownColor: AppTheme.surface,
+                            borderRadius: BorderRadius.circular(10),
+                            icon: const Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              color: AppTheme.textSecondary,
+                            ),
+                            items: ExportFormat.values.map((fmt) {
+                              return DropdownMenuItem<ExportFormat>(
+                                value: fmt,
+                                child: Text(
+                                  fmt.label,
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.textPrimary,
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                            onChanged: _isBusy
+                                ? null
+                                : (val) {
+                                    if (val != null) {
+                                      setState(() => _selectedFormat = val);
+                                    }
+                                  },
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    SizedBox(
+                      height: 42,
+                      child: ElevatedButton.icon(
+                        onPressed: _isBusy ? null : _exportTable,
+                        icon: const Icon(Icons.download_rounded, size: 18),
+                        label: Text(isCompact ? 'İndir' : 'Dışa Aktar'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          const Divider(color: AppTheme.borderSubtle, height: 1),
+
+          // 2. MANUEL YEDEKLEME VE GERİ YÜKLEME
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppTheme.profit.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.backup_outlined,
+                        size: 20,
+                        color: AppTheme.profit,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Manuel Yedekleme ve Geri Yükleme',
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.textPrimary,
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Tüm portföyleri, maliyetleri ve işlem geçmişini JSON olarak yedekleyin.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppTheme.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _isBusy ? null : _downloadBackup,
+                      icon: const Icon(Icons.save_alt_rounded, size: 18),
+                      label: const Text('Yedek İndir (.json)'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _isBusy ? null : _restoreBackup,
+                      icon: const Icon(Icons.upload_file_rounded, size: 18),
+                      label: const Text('Yedekten Yükle'),
+                    ),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.danger,
+                        side: BorderSide(
+                          color: AppColors.danger.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      onPressed: _isBusy ? null : _confirmResetAll,
+                      icon: const Icon(Icons.delete_forever_rounded, size: 18),
+                      label: const Text('Verileri Sıfırla'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

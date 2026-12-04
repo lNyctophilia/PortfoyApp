@@ -296,8 +296,8 @@ class _DebtDetailViewState extends State<DebtDetailView> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.warning,
-              foregroundColor: AppTheme.background,
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Geri Al'),
