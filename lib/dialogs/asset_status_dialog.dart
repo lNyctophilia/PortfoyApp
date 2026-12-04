@@ -961,7 +961,6 @@ class _AssetStatusDialogState extends State<AssetStatusDialog> {
       );
     }
 
-    final showNetValues = widget.provider.deductWithholdingTax;
     return ListView.builder(
       padding: EdgeInsets.fromLTRB(
         isMobile ? 16 : 20,

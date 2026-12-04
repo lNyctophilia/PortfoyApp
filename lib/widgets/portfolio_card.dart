@@ -505,14 +505,17 @@ class _PortfolioCardState extends State<PortfolioCard> {
                               letterSpacing: 0.3,
                             ),
                           ),
-                          Text(
-                            'Yönetmek için tıkla →',
-                            style: TextStyle(
-                              color: _isHovered
-                                  ? AppTheme.primaryLight
-                                  : AppTheme.textMuted,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
+                          Flexible(
+                            child: Text(
+                              'Yönetmek için tıkla →',
+                              textAlign: TextAlign.end,
+                              style: TextStyle(
+                                color: _isHovered
+                                    ? AppTheme.primaryLight
+                                    : AppTheme.textMuted,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ),
                         ],

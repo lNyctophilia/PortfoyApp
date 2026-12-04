@@ -10,6 +10,7 @@ import 'package:portfoy_app/models/portfolio_asset.dart';
 import 'package:portfoy_app/models/portfolio_transaction.dart';
 import 'package:portfoy_app/services/market_data_service.dart';
 import 'package:portfoy_app/services/portfolio_export_service.dart';
+import 'package:portfoy_app/theme/app_theme.dart';
 
 void main() {
   group('PortfolioExportService', () {
@@ -208,6 +209,7 @@ void main() {
   group('ModelMonthlyHistoryView', () {
     testWidgets('shows gray dash when worst month is non-negative', (tester) async {
       final posMonth = ModelMonthReturn(
+        monthKey: '2026-03',
         year: 2026,
         month: 3,
         monthLabel: 'Mart 2026',
@@ -235,7 +237,7 @@ void main() {
       );
 
       expect(find.text('En Kötü Ay'), findsOneWidget);
-      expect(find.text('-'), findsOneWidget);
+      expect(tester.widget<Text>(find.text('-')).style?.color, AppTheme.textMuted);
       expect(find.text('(Mart 2026)'), findsOneWidget); // Only on En İyi Ay
     });
   });

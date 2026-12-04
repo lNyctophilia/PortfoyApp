@@ -16,7 +16,12 @@ class _SummaryProvider extends PortfolioProvider {
 
   @override
   List<Portfolio> get portfolios => [
-    Portfolio(id: 'investment', name: 'Yatırım', createdAt: DateTime(2026)),
+    Portfolio(
+      id: 'investment',
+      name: 'Yatırım',
+      createdAt: DateTime(2026),
+      assets: [],
+    ),
   ];
 
   @override
